@@ -152,6 +152,10 @@ export function EntradasESaidasDoAluno({
                   <tr key={`${evento.tipo}-${evento.id}`} className={evento.cancelado ? "linha-cancelada" : undefined}>
                     <td className="celula-titulo">
                       {formatarData(evento.data)} <span className="panel-meta">{formatarHora(evento.data)}</span>
+                      {/* O aluno mudou de turma depois: o registro continua com a turma em que aconteceu. */}
+                      {evento.nome_sala && evento.nome_sala !== historico.aluno.nome_sala && (
+                        <div className="panel-meta">Na turma {evento.nome_sala}</div>
+                      )}
                     </td>
                     <td data-label="Tipo">
                       <span className={`badge ${evento.tipo === "atraso" ? "badge--atraso" : "badge--saida"}`}>

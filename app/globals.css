@@ -3751,10 +3751,107 @@ button.card-resumo .card-resumo-rotulo {
 .ano-letivo-alunos li {
   font-size: 14px;
 }
+.ano-letivo-sugestao {
+  margin: 4px 0 0 28px;
+}
+.ano-letivo-ano {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 4px 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ano-letivo-vazias {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 14px 0 4px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ano-letivo-vazias input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.ano-letivo-confirmacao {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding-left: 20px;
+  font-size: 15px;
+}
 @media (max-width: 600px) {
-  .ano-letivo-alunos { margin-left: 0; }
+  .ano-letivo-alunos,
+  .ano-letivo-sugestao { margin-left: 0; }
   .ano-letivo-turma select,
   .ano-letivo-alunos select { width: 100%; }
+}
+
+/* Escola > Turmas e horários: ações da turma e as turmas encerradas (migração 016). */
+.acoes-turma {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.turmas-encerradas {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--cor-borda);
+}
+.turmas-encerradas h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+.turmas-encerradas ul {
+  display: grid;
+  gap: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.turmas-encerradas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--cor-borda);
+}
+
+/* "Excluir cadastro" fica do outro lado dos botões de salvar: é a ação perigosa. */
+.btn-excluir-cadastro {
+  margin-right: auto;
+  color: var(--cor-perigo);
+}
+
+/* Ficha do aluno: as turmas de cada ano letivo (migração 016). */
+.historico-escolar {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.historico-escolar li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--cor-borda);
+}
+.historico-escolar li:first-child {
+  border-top: 0;
+}
+.historico-escolar-ano {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 /* Rodapé das listas longas (components/MostrarMais.tsx). */
