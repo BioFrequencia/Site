@@ -4,7 +4,7 @@
 // Endereço da API: ver lib/config.ts. Em produção vem do build
 // (NEXT_PUBLIC_API_URL); só em desenvolvimento é editável na tela de login.
 
-import { apiUrlDoBuild, resolverApiUrl } from "./config";
+import { CHAVE_API_URL_SALVA, apiUrlDoBuild, resolverApiUrl } from "./config";
 import { iniciarCarregamento } from "./carregamento";
 import type {
   AcaoEquipe,
@@ -78,7 +78,7 @@ import type {
   SituacaoAluno,
 } from "./types";
 
-const CHAVE_BASE_URL = "biofreq_api_base_url";
+const CHAVE_BASE_URL = CHAVE_API_URL_SALVA;
 const CHAVE_TOKEN = "biofreq_token";
 const CHAVE_COORDENACAO = "biofreq_coordenacao";
 

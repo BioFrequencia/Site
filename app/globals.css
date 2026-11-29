@@ -5905,3 +5905,66 @@ button.card-resumo .card-resumo-rotulo {
 .panel:not(.panel-tabela) > .mostrar-mais {
   margin: 12px -20px -20px;
 }
+
+/* Formulário de contato (components/FormularioContato.tsx). */
+.form-contato-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.form-contato-largo {
+  grid-column: 1 / -1;
+}
+@media (max-width: 600px) {
+  .form-contato-grade {
+    grid-template-columns: 1fr;
+  }
+}
+.form-contato .opcional {
+  font-weight: 400;
+  color: var(--cor-texto-suave);
+}
+.form-contato-consentimento {
+  align-items: flex-start;
+  margin-bottom: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--cor-texto-2);
+}
+.form-contato-consentimento input {
+  flex: none;
+  margin-top: 2px;
+}
+.form-contato .field-error {
+  margin: 0 0 12px;
+}
+/* Campo-armadilha: fora da tela (e não display:none, que alguns robôs pulam). */
+.campo-armadilha {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.contato-enviado {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--cor-sucesso-borda);
+  border-radius: var(--raio-painel);
+  background: var(--cor-sucesso-fundo);
+  color: var(--cor-texto);
+}
+.contato-enviado > .icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--cor-sucesso);
+}
+.contato-enviado-titulo {
+  font-weight: 600;
+}
+.contato-enviado p + p {
+  margin: 4px 0 12px;
+  color: var(--cor-texto-2);
+}

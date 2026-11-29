@@ -20,6 +20,9 @@
 
 export const API_URL_DESENVOLVIMENTO = "http://localhost/BioFrequenciaApi/";
 
+/** Onde o endereço digitado na tela de login (só em desenvolvimento) fica no navegador. */
+export const CHAVE_API_URL_SALVA = "biofreq_api_base_url";
+
 /** Release fixa que o workflow do app (repositório App) republica a cada build. */
 export const APK_URL_PADRAO = "https://github.com/BioFrequencia/App/releases/download/app-mais-recente/biofrequencia.apk";
 
