@@ -60,6 +60,19 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
+      // no-restricted-imports não olha import() nem require(): sem esta
+      // regra, um import("@/lib/api") passaria pelo lint.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ImportExpression",
+          message: "A demonstração não usa import dinâmico: ele escaparia da proibição de importar a API, a sessão ou a configuração.",
+        },
+        {
+          selector: "CallExpression[callee.name='require']",
+          message: "A demonstração não usa require(): ele escaparia da proibição de importar a API, a sessão ou a configuração.",
+        },
+      ],
     },
   },
   // Override default ignores of eslint-config-next.
