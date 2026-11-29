@@ -12,8 +12,23 @@ if (process.env.VERCEL) {
   }
 }
 
+// Arquivos que o prebuild (scripts/baixar-versoes.mjs) coloca em
+// public/downloads/. Sempre com o tipo certo e como anexo, para o Android
+// oferecer a instalação e o Windows salvar o .exe em vez de abrir. O nome
+// não muda entre versões: o navegador revalida a cada download (ETag) e a
+// CDN da Vercel guarda o arquivo até o próximo deploy.
+const tiposDownload = [
+  { extensao: "apk", tipo: "application/vnd.android.package-archive" },
+  { extensao: "exe", tipo: "application/vnd.microsoft.portable-executable" },
+];
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  // Os binários só são servidos como arquivos estáticos: não entram no
+  // pacote das funções do servidor (a página lê só o versoes.json, no build).
+  outputFileTracingExcludes: {
+    "/*": ["public/downloads/*.apk", "public/downloads/*.exe"],
+  },
   // Cabeçalhos básicos de segurança em todas as páginas: o painel mostra
   // dados de alunos e não deve ser embutido em outro site (clickjacking).
   async headers() {
@@ -27,6 +42,14 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      ...tiposDownload.map(({ extensao, tipo }) => ({
+        source: `/downloads/:arquivo([^/]+\\.${extensao})`,
+        headers: [
+          { key: "Content-Type", value: tipo },
+          { key: "Content-Disposition", value: "attachment" },
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+        ],
+      })),
     ];
   },
 };
