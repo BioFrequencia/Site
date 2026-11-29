@@ -102,6 +102,11 @@ function origemDoAsset(asset, token) {
 async function baixarArquivo(url, nome, cabecalhos, h) {
   const resposta = await fetch(url, { headers: cabecalhos, redirect: "follow", signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
   if (!resposta.ok || !resposta.body) throw new ErroDownload(`${paraLog(url)} respondeu HTTP ${resposta.status}`);
+  // Um redirecionamento para HTTP traria o arquivo sem proteção no caminho.
+  if (resposta.url && !h.enderecoDownloadPermitido(resposta.url)) {
+    await resposta.body.cancel();
+    throw new ErroDownload(`${paraLog(url)} redirecionou para um endereço sem HTTPS`);
+  }
 
   const anunciado = Number(resposta.headers.get("content-length"));
   if (anunciado > 0 && h.excedeLimite(anunciado)) {
@@ -178,6 +183,9 @@ async function baixarDesktop(h, token) {
   const urlDireta = lerVariavel("DESKTOP_DOWNLOAD_URL");
   if (urlDireta) {
     // Endereço de terceiros: o token do GitHub nunca vai junto.
+    if (!h.enderecoDownloadPermitido(urlDireta)) {
+      throw new ErroDownload("DESKTOP_DOWNLOAD_URL precisa ser um endereço https://");
+    }
     const doEndereco = h.nomeArquivoDaUrl(urlDireta);
     const nome = doEndereco && doEndereco.toLowerCase().endsWith(".exe") ? doEndereco : NOME_DESKTOP_PADRAO;
     const baixado = await baixarArquivo(urlDireta, nome, { "User-Agent": AGENTE }, h);

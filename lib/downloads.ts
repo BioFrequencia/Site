@@ -123,6 +123,21 @@ export function nomeArquivoSeguro(nome: string): string | null {
   return `${limpo.slice(0, limpo.length - ext.length)}${ext}`;
 }
 
+/**
+ * Só baixa por HTTPS: o .exe vai para os computadores das escolas, e por
+ * HTTP qualquer um no caminho poderia trocar o arquivo. HTTP só na própria
+ * máquina, para testar o script.
+ */
+export function enderecoDownloadPermitido(url: string): boolean {
+  try {
+    const u = new URL(url);
+    if (u.protocol === "https:") return true;
+    return u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** Nome do arquivo no fim de uma URL (sem query), já seguro, ou null. */
 export function nomeArquivoDaUrl(url: string): string | null {
   try {

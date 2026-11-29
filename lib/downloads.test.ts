@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   LIMITE_ARQUIVO_BYTES,
   NOME_APK,
+  enderecoDownloadPermitido,
   escolherAssetApk,
   escolherAssetDesktop,
   excedeLimite,
@@ -88,6 +89,16 @@ test("nome do arquivo a partir de DESKTOP_DOWNLOAD_URL, ignorando a query", () =
   assert.equal(nomeArquivoDaUrl("https://cdn.exemplo.com/builds/BioFrequencia%20Setup.exe?sig=abc"), "BioFrequencia-Setup.exe");
   assert.equal(nomeArquivoDaUrl("https://cdn.exemplo.com/baixar"), null);
   assert.equal(nomeArquivoDaUrl("não é url"), null);
+});
+
+test("DESKTOP_DOWNLOAD_URL: só HTTPS (HTTP apenas na própria máquina, para teste)", () => {
+  assert.equal(enderecoDownloadPermitido("https://cdn.exemplo.com/BioFrequencia.exe?sig=abc"), true);
+  assert.equal(enderecoDownloadPermitido("http://cdn.exemplo.com/BioFrequencia.exe"), false);
+  assert.equal(enderecoDownloadPermitido("http://127.0.0.1:8080/BioFrequencia.exe"), true);
+  assert.equal(enderecoDownloadPermitido("http://localhost/BioFrequencia.exe"), true);
+  assert.equal(enderecoDownloadPermitido("ftp://cdn.exemplo.com/BioFrequencia.exe"), false);
+  assert.equal(enderecoDownloadPermitido("file:///C:/BioFrequencia.exe"), false);
+  assert.equal(enderecoDownloadPermitido("não é url"), false);
 });
 
 test("versoes.json: item válido passa; incompleto ou estranho vira null (\"Em breve\")", () => {

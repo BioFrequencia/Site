@@ -126,7 +126,7 @@ sem link. Os binários estão no `.gitignore` e nunca vão para o Git.
 
 | Variável (Vercel: Settings → Environment Variables) | Para quê |
 |---|---|
-| `DESKTOP_DOWNLOAD_URL` | Opcional. Endereço direto do `.exe` do desktop; tem prioridade sobre as Releases. O token **não** é enviado para ele. |
+| `DESKTOP_DOWNLOAD_URL` | Opcional. Endereço direto (`https://`) do `.exe` do desktop; tem prioridade sobre as Releases. Sem HTTPS o item fica `null`. O token **não** é enviado para ele. |
 | `DESKTOP_RELEASE_REPO` | Opcional. Repositório `dono/nome` com as Releases do desktop. Padrão: `BioFrequencia/SoftwareDesktop`. |
 | `GITHUB_TOKEN_DOWNLOADS` | Necessário enquanto o SoftwareDesktop for **privado**. Token só de leitura (fine-grained, *Contents: Read-only* no repositório do desktop). Também evita o limite de consultas da API. |
 
