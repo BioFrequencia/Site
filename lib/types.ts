@@ -561,6 +561,8 @@ export interface Notificacao {
   erro_envio?: string | null;
   /** Enviada: "sistema" (o provedor aceitou) ou "manual" (a coordenação avisou por fora e confirmou). */
   forma_envio?: "sistema" | "manual" | null;
+  /** Por onde saiu (migração 015): o e-mail ou o número da escola, ou "sistema" (WhatsApp do BioFrequência). */
+  remetente_envio?: string | null;
   confirmado_por?: string | null;
   confirmado_em?: string | null;
 }

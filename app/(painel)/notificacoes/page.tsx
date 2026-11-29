@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
 import { formatarDataHora, formatarTelefone } from "@/lib/format";
 import { rotuloTipoAviso } from "@/lib/avisos";
+import { remetenteLegivel } from "@/lib/envio";
 import { linkWhatsapp, seloDoEnvio } from "@/lib/mensagens";
 import type { Notificacao, StatusNotificacao } from "@/lib/types";
 
@@ -214,6 +215,9 @@ export default function NotificacoesPage() {
                             <span className={selo.classe}>{selo.texto}</span>
                             {notificacao.status_notificacao === "enviada" && notificacao.data_envio_notificacao && (
                               <div className="panel-meta">{formatarDataHora(notificacao.data_envio_notificacao)}</div>
+                            )}
+                            {notificacao.status_notificacao === "enviada" && notificacao.remetente_envio && (
+                              <div className="panel-meta">Saiu por {remetenteLegivel(notificacao.remetente_envio)}</div>
                             )}
                           </>
                         )}
