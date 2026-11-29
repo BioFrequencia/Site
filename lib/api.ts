@@ -4,7 +4,7 @@
 // Endereço da API: ver lib/config.ts. Em produção vem do build
 // (NEXT_PUBLIC_API_URL); só em desenvolvimento é editável na tela de login.
 
-import { apiUrlDoBuild, resolverApiUrl } from "./config";
+import { CHAVE_API_URL_SALVA, apiUrlDoBuild, resolverApiUrl } from "./config";
 import { iniciarCarregamento } from "./carregamento";
 import type {
   AcaoEquipe,
@@ -28,6 +28,7 @@ import type {
   EscolaAdmin,
   EscolaCatalogo,
   ItemCalendario,
+  ListaContatos,
   ListaPaginada,
   MembroEquipe,
   Ocorrencia,
@@ -78,7 +79,7 @@ import type {
   SituacaoAluno,
 } from "./types";
 
-const CHAVE_BASE_URL = "biofreq_api_base_url";
+const CHAVE_BASE_URL = CHAVE_API_URL_SALVA;
 const CHAVE_TOKEN = "biofreq_token";
 const CHAVE_COORDENACAO = "biofreq_coordenacao";
 
@@ -724,6 +725,11 @@ export const Api = {
     post<ListaPaginada & { chamados: ChamadoAdmin[] }>("admin/chamados.php", { status, pagina }),
   adminResponderChamado: (idChamado: number, status: Exclude<StatusChamado, "aberto">, resposta: string | null) =>
     post<null>("admin/responderChamado.php", { id_chamado: idChamado, status, resposta }),
+  /** Mensagens do formulário de contato da página inicial, das mais novas às mais antigas (20 por página). */
+  adminContatos: (pagina: number, soNovos: boolean, opcoes?: OpcoesChamada) =>
+    post<ListaContatos>("admin/contatos.php", { pagina, so_novos: soNovos }, opcoes),
+  adminMarcarContatoLido: (idContato: number, lido: boolean) =>
+    post<{ id_contato: number; lido_em: string | null }>("admin/marcarContatoLido.php", { id_contato: idContato, lido }),
   adminImportarCatalogo: () =>
     post<{ total: number; inseridas: number; atualizadas: number; vinculadas: number }>("admin/importarCatalogo.php", {}),
 };

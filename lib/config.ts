@@ -20,6 +20,9 @@
 
 export const API_URL_DESENVOLVIMENTO = "http://localhost/BioFrequenciaApi/";
 
+/** Onde o endereço digitado na tela de login (só em desenvolvimento) fica no navegador. */
+export const CHAVE_API_URL_SALVA = "biofreq_api_base_url";
+
 export function normalizarBaseUrl(url: string): string {
   return url.trim().replace(/\/+$/, "") + "/";
 }

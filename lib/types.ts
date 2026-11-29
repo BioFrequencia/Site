@@ -1043,6 +1043,29 @@ export interface ListaPaginada {
   total_registros: number;
 }
 
+/** Mensagem do formulário de contato da página inicial (admin/contatos.php, migração 017). */
+export interface ContatoComercial {
+  id_contato: number;
+  nome: string;
+  email: string;
+  /** Só os dígitos (10 ou 11). */
+  telefone: string | null;
+  escola: string | null;
+  cargo: string | null;
+  mensagem: string;
+  criado_em: string;
+  /** null: ainda não lida (conta em "novos"). */
+  lido_em: string | null;
+  /** Nome da conta da equipe que marcou como lida. */
+  lido_por: string | null;
+}
+
+export interface ListaContatos extends ListaPaginada {
+  contatos: ContatoComercial[];
+  /** Quantas ainda não foram lidas, em todas as páginas. */
+  novos: number;
+}
+
 // ---------------------------------------------------------------------------
 // Importação de turmas e alunos por planilha (importacao/*.php na API)
 

@@ -19,7 +19,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /** Páginas que funcionam sem login (fora do grupo (painel)). */
-const ROTAS_PUBLICAS = ["/", "/login", "/cadastro", "/downloads"];
+const ROTAS_PUBLICAS = ["/", "/login", "/cadastro", "/downloads", "/demo", "/contato"];
 
 /** Sessão salva no navegador, descartando a que já venceu. */
 function sessaoSalvaValida(): Coordenacao | null {

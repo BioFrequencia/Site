@@ -5,8 +5,9 @@ BioFrequência (TCC). O sistema registra as **entradas atrasadas** e as
 **saídas antecipadas** dos alunos (as faltas ficam na Sala do Futuro) e
 avisa as famílias quando viram rotina. No site, a coordenação registra
 na portaria, acompanha os alertas, cuida dos alunos e responsáveis,
-configura a escola e tira relatórios; a página pública de downloads tem
-o app de biometria do tablet.
+configura a escola e tira relatórios. Para quem visita, sem login: a
+página inicial (`/`), a demonstração (`/demo`), o contato (`/contato`) e
+os downloads (`/downloads`).
 
 Consome a `BioFrequenciaApi` (a mesma do app). A tela **Como funciona**
 (`/como-funciona`) explica o sistema e cada página para quem usa.
@@ -54,7 +55,7 @@ npm start
 ## Testes/verificação
 
 ```bash
-npm test           # endereço da API, sessão, fuso, preferências, avisos e gráficos (lib/*.test.ts)
+npm test           # endereço da API, sessão, fuso, avisos, demonstração e contato (lib/*.test.ts)
 npx tsc --noEmit   # checagem de tipos
 npm run lint       # ESLint (eslint-config-next)
 npm run build      # build de produção completo
@@ -85,6 +86,28 @@ webcam) e o fluxo completo do app do aluno gerando um check-in real que
 depois aparece em `/checkins` (o endpoint `digital/checkinBiometrico.php`
 em si foi testado à parte, mas não de ponta a ponta a partir do app
 Expo neste ambiente).
+
+## Páginas públicas: início, demonstração e contato
+
+- **`/`** — a apresentação do BioFrequência para quem visita (o que faz,
+  como funciona, para quem é, cuidados com os dados, links para a
+  demonstração, os downloads e o contato). Quem já tem sessão continua
+  indo direto para o painel (ou para a Administração). Sem preços nem
+  planos.
+- **`/demo`** — uma escola fictícia ("Escola Estadual Exemplo", alunos e
+  responsáveis com nomes visivelmente inventados) guardada só na memória
+  da aba (`lib/demo.ts`): painel, turmas, ficha do aluno, alertas e o
+  registro de uma entrada atrasada ou saída antecipada, com a mensagem que
+  a família receberia (mostrada, nunca enviada). Recarregar volta ao
+  começo. O ESLint proíbe `app/demo/**`, `components/demo/**` e
+  `lib/demo.ts` de importar `lib/api`, `lib/auth`, `lib/sessao` ou
+  `lib/config` (`no-restricted-imports` em `eslint.config.mjs`).
+- **Contato** (na página inicial e em `/contato`) — envia para
+  `publico/contato.php` da API, sem token (`lib/contato.ts`, com as mesmas
+  regras de validação da API). Tem um campo-armadilha `site` escondido de
+  pessoas e leitores de tela, pede o consentimento (LGPD) e mostra o
+  aviso de "muitas mensagens" (429). A equipe lê e marca como lido em
+  Administração › Contatos.
 
 ## Downloads (`/downloads`)
 
@@ -179,7 +202,9 @@ app/
   layout.tsx, globals.css      shell raiz (fontes, tema, AuthProvider, ToastProvider)
   favicon.ico, icon.svg,       ícones da aba e da tela inicial do celular (logo:
   apple-icon.png                moldura de reconhecimento com o check)
-  page.tsx                     redireciona para /dashboard ou /login
+  page.tsx                     página inicial pública (quem tem sessão vai para o painel)
+  demo/                        demonstração com a escola fictícia (só na memória)
+  contato/                     formulário de contato (o mesmo da página inicial)
   login/, cadastro/            telas públicas de autenticação (com o olhinho da senha)
   confirmar-email/             o link que chega por e-mail (cadastro e troca de e-mail)
   downloads/                   página pública de downloads
@@ -194,7 +219,7 @@ app/
   (painel)/responsaveis/       todos os responsáveis e quem ainda não tem nenhum
   (painel)/escola/             dados do catálogo, horários, calendário, regras de aviso e
                                 equipe (só a gestão altera)
-  (painel)/admin/              equipe do sistema: contas, escolas e chamados
+  (painel)/admin/              equipe do sistema: contas, escolas, chamados e contatos
   (painel)/como-funciona/      o guia do sistema e de cada página
   (painel)/acompanhamento/     timeline global de contatos com responsáveis
   (painel)/relatorios/         exportação de CSV (5 relatórios, mesmos do desktop)
@@ -209,7 +234,9 @@ components/                    Sidebar, Topbar, Modal, Toast, Icon, Logo,
                                Preferencias (preferências da conta no site todo),
                                Graficos (área e radial), NumeroAnimado,
                                ModalRegistro (entrada atrasada / saída antecipada),
-                               ModalResponsavel (CPF, depois vincular ou cadastrar)
+                               ModalResponsavel (CPF, depois vincular ou cadastrar),
+                               NavPublica/RodapePublico (páginas públicas),
+                               FormularioContato; demo/ (telas da demonstração)
 lib/
   tema.ts                      tema claro/escuro: escolha guardada no navegador ou,
                                 sem escolha, o do sistema; script do <head> que
@@ -221,6 +248,10 @@ lib/
   avisos.ts                    o que os avisos aos responsáveis fizeram depois de um registro
   movimento.ts                 "reduzir movimento" do sistema e a contagem animada
   config.ts                    endereço da API (testado em config.test.ts)
+  demo.ts                      escola fictícia da demonstração e as regras dos alertas
+                                (testado em demo.test.ts)
+  contato.ts                   formulário de contato: validação e envio sem token
+                                (testado em contato.test.ts)
   downloads.ts                 arquivos da página de downloads: versoes.json, tamanho,
                                 escolha do asset da release (testado em downloads.test.ts)
   api.ts                       cliente HTTP (mesmo contrato do clsApiService.cs)
