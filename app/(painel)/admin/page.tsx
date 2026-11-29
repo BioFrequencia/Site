@@ -874,6 +874,12 @@ function AbaContatos({ onNovos }: { onNovos: (novos: number) => void }) {
   const carregar = useCallback(async () => {
     const resposta = await Api.adminContatos(pagina, soNovos);
     if (resposta.sucesso && resposta.dados) {
+      // Em "Só os novos", marcar como lido o último da última página a
+      // esvazia: volta para a página que ainda existe.
+      if (pagina > 1 && pagina > resposta.dados.total_paginas) {
+        setPagina(Math.max(1, resposta.dados.total_paginas));
+        return;
+      }
       setContatos(resposta.dados.contatos);
       setTotalPaginas(Math.max(1, resposta.dados.total_paginas));
       setTotal(resposta.dados.total_registros);
@@ -938,7 +944,8 @@ function AbaContatos({ onNovos }: { onNovos: (novos: number) => void }) {
                 <span className="panel-meta">{formatarDataHora(contato.criado_em)}</span>
               </div>
               <p className="chamado-meta">
-                <a href={`mailto:${contato.email}`} className="link-contato">
+                {/* O e-mail vem do formulário público: "?" ou "&" nele virariam cc/bcc/body no mailto. */}
+                <a href={`mailto:${contato.email.replace(/[%?&#]/g, encodeURIComponent)}`} className="link-contato">
                   {contato.email}
                 </a>
                 {contato.telefone && ` · ${formatarTelefone(contato.telefone)}`}
