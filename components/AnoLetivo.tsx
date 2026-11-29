@@ -9,19 +9,18 @@ import { Paginacao } from "./Paginacao";
 import { Esqueleto } from "./Esqueleto";
 import { useToast } from "./Toast";
 import { formatarData, plural } from "@/lib/format";
-import { doValor, resumoDoEncerramento, type ValorDestino } from "@/lib/anoLetivo";
-import {
-  ROTULOS_SITUACAO_ALUNO,
-  type DadosAnoLetivo,
-  type ListaExAlunos,
-} from "@/lib/types";
+import { pedidoDoEncerramento, resumoDoEncerramento, valorDaSugestao, type ValorDestino } from "@/lib/anoLetivo";
+import { ROTULOS_SITUACAO_ALUNO, type DadosAnoLetivo, type ListaExAlunos, type TurmaDoAnoLetivo } from "@/lib/types";
 
 /**
  * Escola > Ano letivo (só a gestão). No fim do ano, para cada turma: os
- * alunos passam para outra turma, concluíram (saem da escola) ou ficam.
- * Dá para abrir a turma e mudar um aluno só (quem repete, quem foi
- * transferido). Quem sai some das listas e do app, com o histórico
- * guardado, e a biometria dele é apagada. Embaixo, quem já saiu.
+ * alunos passam para outra turma, concluíram (saem da escola) ou ficam. A
+ * tela já vem com uma sugestão (a série seguinte com a mesma letra, ou
+ * "concluíram" na última série), mas nada acontece sem a gestão conferir
+ * e confirmar. Dá para abrir a turma e mudar um aluno só (quem repetiu,
+ * quem foi transferido, quem deixou a escola). Quem sai some das listas e
+ * do app, com o histórico guardado, e a biometria dele é apagada. Embaixo,
+ * quem já saiu.
  */
 export function AbaAnoLetivo() {
   const { mostrarToast } = useToast();
@@ -29,6 +28,8 @@ export function AbaAnoLetivo() {
   const [erro, setErro] = useState<string | null>(null);
   const [destinos, setDestinos] = useState<Record<number, ValorDestino>>({});
   const [excecoes, setExcecoes] = useState<Record<number, ValorDestino>>({});
+  const [anoNovo, setAnoNovo] = useState<number | undefined>(undefined);
+  const [encerrarVazias, setEncerrarVazias] = useState(false);
   const [aberta, setAberta] = useState<number | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -37,7 +38,12 @@ export function AbaAnoLetivo() {
   const carregar = useCallback(async () => {
     const resposta = await Api.anoLetivo();
     if (resposta.sucesso && resposta.dados) {
-      setDados(resposta.dados);
+      const novos = resposta.dados;
+      setDados(novos);
+      // Começa com a sugestão de cada turma: a gestão confere e muda o que precisar.
+      setDestinos(Object.fromEntries(novos.turmas.map((turma) => [turma.id_sala, valorDaSugestao(turma.sugestao)])));
+      setExcecoes({});
+      setAnoNovo(novos.ano_novo);
       setErro(null);
     } else {
       setErro(resposta.mensagem);
@@ -50,17 +56,17 @@ export function AbaAnoLetivo() {
 
   const turmas = useMemo(() => dados?.turmas ?? [], [dados]);
   const resumo = useMemo(() => resumoDoEncerramento(turmas, destinos, excecoes), [turmas, destinos, excecoes]);
-  const algoMuda = resumo.movidos + resumo.saem > 0;
+  const algoMuda = resumo.movidos + resumo.saem + resumo.repetem > 0;
+
+  // Os anos que dá para abrir: o atual e o seguinte, depois do último encerrado.
+  const anosPossiveis = dados?.ano_atual
+    ? [dados.ano_atual, dados.ano_atual + 1].filter((ano) => ano - 1 > (dados.ano_letivo_encerrado ?? 0))
+    : [];
+  const jaEncerrado = !!dados?.ano_atual && anosPossiveis.length === 0;
 
   async function encerrar() {
     setEnviando(true);
-    const pedidoTurmas = turmas
-      .filter((turma) => destinos[turma.id_sala] && destinos[turma.id_sala] !== "manter")
-      .map((turma) => ({ id_sala: turma.id_sala, destino: doValor(destinos[turma.id_sala]) }));
-    const pedidoExcecoes = Object.entries(excecoes)
-      .filter(([, valor]) => valor)
-      .map(([idAluno, valor]) => ({ id_aluno: Number(idAluno), destino: doValor(valor) }));
-    const resposta = await Api.encerrarAnoLetivo(pedidoTurmas, pedidoExcecoes);
+    const resposta = await Api.encerrarAnoLetivo(pedidoDoEncerramento(turmas, destinos, excecoes, anoNovo, encerrarVazias));
     setEnviando(false);
     setConfirmando(false);
     if (!resposta.sucesso) {
@@ -68,9 +74,8 @@ export function AbaAnoLetivo() {
       return;
     }
     mostrarToast(resposta.mensagem || "Ano letivo encerrado.");
-    setDestinos({});
-    setExcecoes({});
     setAberta(null);
+    setEncerrarVazias(false);
     setVersaoExAlunos((v) => v + 1);
     carregar();
   }
@@ -78,113 +83,100 @@ export function AbaAnoLetivo() {
   if (erro) return <div className="error-block">{erro}</div>;
   if (!dados) return <Esqueleto variante="cartoes" texto="Carregando as turmas…" />;
 
-  const opcoesDeTurma = (atual: number) =>
-    turmas
-      .filter((turma) => turma.id_sala !== atual)
-      .map((turma) => (
-        <option key={turma.id_sala} value={`turma-${turma.id_sala}`}>
-          Passam para {turma.nome_sala}
-        </option>
-      ));
+  const anoFechado = anoNovo ? anoNovo - 1 : dados.ano_a_encerrar;
+  const titulo = anoFechado ? `Encerrar o ano letivo de ${anoFechado}` : "Encerrar o ano letivo";
 
   return (
     <>
       <div className="panel">
         <div className="panel-head">
-          <h2>Encerrar o ano letivo</h2>
+          <h2>{titulo}</h2>
           <span className="panel-meta">Só a gestão</span>
         </div>
-        <p className="results-caption">
-          Escolha o que acontece com os alunos de cada turma. Quem sai (concluiu ou foi transferido) some das listas, do app e
-          dos alertas, mas o histórico fica guardado e a ficha continua aberta. A biometria de quem sai é apagada. Abra a turma
-          para mudar um aluno só (quem repete, quem foi transferido).
-        </p>
-        {turmas.length === 0 ? (
-          <p className="results-caption">A escola ainda não tem turmas.</p>
-        ) : (
-          <ul className="lista-ano-letivo">
-            {turmas.map((turma) => {
-              const valor = destinos[turma.id_sala] ?? "manter";
-              const idSelect = `destino-turma-${turma.id_sala}`;
-              return (
-                <li key={turma.id_sala}>
-                  <div className="ano-letivo-turma">
-                    <button
-                      type="button"
-                      className="btn btn-text btn-sm btn-recolher"
-                      aria-expanded={aberta === turma.id_sala}
-                      onClick={() => setAberta(aberta === turma.id_sala ? null : turma.id_sala)}
-                      disabled={turma.alunos.length === 0}
-                    >
-                      <Icon name="chevronDown" />
-                      <b>{turma.nome_sala}</b>
-                      <span className="panel-meta">{plural(turma.alunos.length, "aluno", "alunos")}</span>
-                    </button>
-                    <label htmlFor={idSelect} className="sr-only">
-                      O que acontece com a turma {turma.nome_sala}
-                    </label>
-                    <select
-                      id={idSelect}
-                      className="filter-select"
-                      value={valor}
-                      disabled={turma.alunos.length === 0}
-                      onChange={(e) => setDestinos({ ...destinos, [turma.id_sala]: e.target.value })}
-                    >
-                      <option value="manter">Ficam na turma</option>
-                      {opcoesDeTurma(turma.id_sala)}
-                      <option value="concluiu">Concluíram (saem da escola)</option>
-                    </select>
-                  </div>
-                  {aberta === turma.id_sala && (
-                    <ul className="ano-letivo-alunos">
-                      {turma.alunos.map((aluno) => {
-                        const idAluno = `destino-aluno-${aluno.id_aluno}`;
-                        return (
-                          <li key={aluno.id_aluno}>
-                            <label htmlFor={idAluno}>{aluno.nome_aluno}</label>
-                            <select
-                              id={idAluno}
-                              className="filter-select"
-                              value={excecoes[aluno.id_aluno] ?? ""}
-                              onChange={(e) => setExcecoes({ ...excecoes, [aluno.id_aluno]: e.target.value })}
-                            >
-                              <option value="">Segue a turma</option>
-                              <option value="manter">Fica na turma (repete)</option>
-                              {opcoesDeTurma(turma.id_sala)}
-                              <option value="concluiu">Concluiu (sai da escola)</option>
-                              <option value="transferido">Transferido(a) (sai da escola)</option>
-                            </select>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <div className="modal-actions">
-          <span className="panel-meta" aria-live="polite">
-            {algoMuda
-              ? `${plural(resumo.movidos, "aluno muda", "alunos mudam")} de turma · ${plural(resumo.saem, "sai", "saem")} da escola`
-              : "Nada muda ainda."}
-          </span>
-          <button type="button" className="btn btn-primary" disabled={!algoMuda} onClick={() => setConfirmando(true)}>
+        {jaEncerrado ? (
+          <div className="aviso-saiu" role="status">
             <Icon name="check" />
-            Encerrar o ano letivo
-          </button>
-        </div>
+            <span>
+              O ano letivo de <b>{dados.ano_letivo_encerrado}</b> já foi encerrado: os alunos estão no ano de{" "}
+              {(dados.ano_letivo_encerrado ?? 0) + 1}. Para corrigir um aluno, use a ficha dele.
+            </span>
+          </div>
+        ) : (
+          <>
+            <p className="results-caption">
+              A tela já vem com uma sugestão para cada turma - confira antes de confirmar. Quem sai (concluiu, foi transferido ou
+              deixou a escola) some das listas, do app e dos alertas, mas o histórico fica guardado e a ficha continua aberta. A
+              biometria de quem sai é apagada. Abra a turma para mudar um aluno só.
+            </p>
+            {anosPossiveis.length > 1 && (
+              <div className="ano-letivo-ano">
+                <label htmlFor="ano-novo">Os alunos vão para o ano letivo de</label>
+                <select id="ano-novo" className="filter-select" value={anoNovo ?? ""} onChange={(e) => setAnoNovo(Number(e.target.value))}>
+                  {anosPossiveis.map((ano) => (
+                    <option key={ano} value={ano}>
+                      {ano}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {turmas.length === 0 ? (
+              <p className="results-caption">A escola não tem turmas ativas.</p>
+            ) : (
+              <ul className="lista-ano-letivo">
+                {turmas.map((turma) => (
+                  <TurmaNoEncerramento
+                    key={turma.id_sala}
+                    turma={turma}
+                    turmas={turmas}
+                    valor={destinos[turma.id_sala] ?? "manter"}
+                    excecoes={excecoes}
+                    aberta={aberta === turma.id_sala}
+                    onAbrir={() => setAberta(aberta === turma.id_sala ? null : turma.id_sala)}
+                    onDestino={(valor) => setDestinos({ ...destinos, [turma.id_sala]: valor })}
+                    onExcecao={(idAluno, valor) => setExcecoes({ ...excecoes, [idAluno]: valor })}
+                  />
+                ))}
+              </ul>
+            )}
+            {resumo.turmasVazias.length > 0 && (
+              <label className="ano-letivo-vazias">
+                <input type="checkbox" checked={encerrarVazias} onChange={(e) => setEncerrarVazias(e.target.checked)} />
+                <span>
+                  Encerrar as turmas que ficam sem alunos: <b>{resumo.turmasVazias.join(", ")}</b>
+                  <span className="panel-meta">
+                    {" "}
+                    Deixe desmarcado se elas vão receber alunos novos no ano que vem (como a turma da série inicial).
+                  </span>
+                </span>
+              </label>
+            )}
+            <div className="modal-actions">
+              <span className="panel-meta" aria-live="polite">
+                {algoMuda ? frasesDoResumo(resumo).join(" · ") : "Nada muda ainda."}
+              </span>
+              <button type="button" className="btn btn-primary" disabled={!algoMuda} onClick={() => setConfirmando(true)}>
+                <Icon name="check" />
+                Encerrar o ano letivo
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       <ExAlunos versao={versaoExAlunos} />
 
-      <Modal titulo="Encerrar o ano letivo?" aberto={confirmando} onFechar={() => setConfirmando(false)}>
-        <p>
-          {plural(resumo.movidos, "aluno muda", "alunos mudam")} de turma e {plural(resumo.saem, "aluno sai", "alunos saem")} da
-          escola. A biometria de quem sai é apagada; o histórico de todos continua guardado.
+      <Modal titulo={`${titulo}?`} aberto={confirmando} onFechar={() => setConfirmando(false)}>
+        <ul className="ano-letivo-confirmacao">
+          {frasesDoResumo(resumo).map((frase) => (
+            <li key={frase}>{frase}</li>
+          ))}
+          {encerrarVazias && resumo.turmasVazias.length > 0 && <li>Turmas encerradas: {resumo.turmasVazias.join(", ")}</li>}
+        </ul>
+        <p className="results-caption">
+          A biometria de quem sai é apagada; o histórico de todos continua guardado. Se alguém sair por engano, dá para trazer de volta
+          na ficha do aluno. O mesmo ano não pode ser encerrado duas vezes.
         </p>
-        <p className="results-caption">Se alguém sair por engano, dá para trazer de volta na ficha do aluno.</p>
         <div className="modal-actions">
           <button type="button" className="btn" onClick={() => setConfirmando(false)}>
             Voltar
@@ -195,6 +187,103 @@ export function AbaAnoLetivo() {
         </div>
       </Modal>
     </>
+  );
+}
+
+/** "3 alunos mudam de turma", "1 repete o ano", "2 saem da escola": só o que acontece. */
+function frasesDoResumo(resumo: ReturnType<typeof resumoDoEncerramento>): string[] {
+  const frases: string[] = [];
+  if (resumo.movidos > 0) frases.push(`${plural(resumo.movidos, "aluno muda", "alunos mudam")} de turma`);
+  if (resumo.repetem > 0) frases.push(`${plural(resumo.repetem, "aluno repete", "alunos repetem")} o ano`);
+  if (resumo.saem > 0) frases.push(`${plural(resumo.saem, "aluno sai", "alunos saem")} da escola`);
+  return frases;
+}
+
+function TurmaNoEncerramento({
+  turma,
+  turmas,
+  valor,
+  excecoes,
+  aberta,
+  onAbrir,
+  onDestino,
+  onExcecao,
+}: {
+  turma: TurmaDoAnoLetivo;
+  turmas: TurmaDoAnoLetivo[];
+  valor: ValorDestino;
+  excecoes: Record<number, ValorDestino>;
+  aberta: boolean;
+  onAbrir: () => void;
+  onDestino: (valor: ValorDestino) => void;
+  onExcecao: (idAluno: number, valor: ValorDestino) => void;
+}) {
+  const idSelect = `destino-turma-${turma.id_sala}`;
+  const outras = turmas.filter((outra) => outra.id_sala !== turma.id_sala);
+  return (
+    <li>
+      <div className="ano-letivo-turma">
+        <button
+          type="button"
+          className="btn btn-text btn-sm btn-recolher"
+          aria-expanded={aberta}
+          onClick={onAbrir}
+          disabled={turma.alunos.length === 0}
+        >
+          <Icon name="chevronDown" />
+          <b>{turma.nome_sala}</b>
+          <span className="panel-meta">{plural(turma.alunos.length, "aluno", "alunos")}</span>
+        </button>
+        <label htmlFor={idSelect} className="sr-only">
+          O que acontece com a turma {turma.nome_sala}
+        </label>
+        <select
+          id={idSelect}
+          className="filter-select"
+          value={valor}
+          disabled={turma.alunos.length === 0}
+          onChange={(e) => onDestino(e.target.value)}
+        >
+          <option value="manter">Ficam na turma</option>
+          {outras.map((outra) => (
+            <option key={outra.id_sala} value={`turma-${outra.id_sala}`}>
+              Passam para {outra.nome_sala}
+            </option>
+          ))}
+          <option value="concluiu">Concluíram (saem da escola)</option>
+        </select>
+      </div>
+      {turma.alunos.length > 0 && turma.sugestao && <p className="panel-meta ano-letivo-sugestao">Sugestão: {turma.sugestao.motivo}</p>}
+      {aberta && (
+        <ul className="ano-letivo-alunos">
+          {turma.alunos.map((aluno) => {
+            const idAluno = `destino-aluno-${aluno.id_aluno}`;
+            return (
+              <li key={aluno.id_aluno}>
+                <label htmlFor={idAluno}>{aluno.nome_aluno}</label>
+                <select
+                  id={idAluno}
+                  className="filter-select"
+                  value={excecoes[aluno.id_aluno] ?? ""}
+                  onChange={(e) => onExcecao(aluno.id_aluno, e.target.value)}
+                >
+                  <option value="">Segue a turma</option>
+                  <option value="repete">Repetiu o ano (fica na turma)</option>
+                  {outras.map((outra) => (
+                    <option key={outra.id_sala} value={`turma-${outra.id_sala}`}>
+                      Vai para {outra.nome_sala}
+                    </option>
+                  ))}
+                  <option value="concluiu">Concluiu (sai da escola)</option>
+                  <option value="transferido">Transferido(a) (sai da escola)</option>
+                  <option value="abandonou">Deixou a escola</option>
+                </select>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </li>
   );
 }
 
@@ -256,7 +345,7 @@ function ExAlunos({ versao }: { versao: number }) {
                     </Link>
                   </td>
                   <td data-label="Última turma">{aluno.turma ?? "-"}</td>
-                  <td data-label="Situação">{ROTULOS_SITUACAO_ALUNO[aluno.situacao]}</td>
+                  <td data-label="Situação">{ROTULOS_SITUACAO_ALUNO[aluno.situacao] ?? aluno.situacao}</td>
                   <td data-label="Saiu em">{aluno.saiu_em ? formatarData(aluno.saiu_em) : "-"}</td>
                 </tr>
               ))}

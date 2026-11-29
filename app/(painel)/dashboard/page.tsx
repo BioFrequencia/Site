@@ -98,6 +98,19 @@ export default function DashboardPage() {
             </div>
           )}
 
+          {dados.lembrete_ano_letivo && (
+            <div className="aviso-dia" role="status">
+              <Icon name="calendar" />
+              <span>
+                Está na hora de encerrar o ano letivo de <b>{dados.lembrete_ano_letivo.ano}</b>: confira quem passa de turma, quem
+                repetiu e quem concluiu.{" "}
+                <Link href="/escola?aba=ano" className="link-forte">
+                  Encerrar o ano letivo
+                </Link>
+              </span>
+            </div>
+          )}
+
           <section className="indicadores" aria-label={`Números de ${nomeMes}`}>
             <div className="indicador">
               <span className="indicador-rotulo">Pontualidade em {nomeMes}</span>
