@@ -2202,6 +2202,33 @@ a.link-forte:hover {
   font-size: 14px;
   color: var(--cor-texto-suave);
 }
+/* Versão, tamanho, data e SHA-256 do arquivo servido pelo site. O hash
+   quebra em qualquer ponto para não alargar o card no celular. */
+.download-detalhes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px 16px;
+  font-size: 14px;
+}
+.download-detalhes dt {
+  font-size: 13px;
+  color: var(--cor-texto-suave);
+}
+.download-detalhes dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+.download-detalhes-hash {
+  grid-column: 1 / -1;
+}
+.download-detalhes-hash code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  font-weight: 400;
+  word-break: break-all;
+  color: var(--cor-texto-2);
+}
 .downloads-note {
   margin-top: 16px;
   padding: 24px;

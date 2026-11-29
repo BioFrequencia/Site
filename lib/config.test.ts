@@ -3,14 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   API_URL_DESENVOLVIMENTO,
-  APK_URL_PADRAO,
-  DESKTOP_URL_RELEASES,
   apiUrlDoBuild,
   normalizarBaseUrl,
   resolverApiUrl,
-  resolverApkUrl,
-  resolverDesktopUrl,
 } from "./config.ts";
+import * as config from "./config.ts";
 
 test("normaliza a URL base com uma barra no fim", () => {
   assert.equal(normalizarBaseUrl(" https://api.exemplo.com//"), "https://api.exemplo.com/");
@@ -39,15 +36,9 @@ test("desenvolvimento: endereço salvo na tela de login, ou o XAMPP local", () =
   assert.equal(resolverApiUrl(null, "  ", false), API_URL_DESENVOLVIMENTO);
 });
 
-test("APK: variável do deploy ou a release fixa do repositório do app", () => {
-  assert.equal(resolverApkUrl(undefined), APK_URL_PADRAO);
-  assert.equal(resolverApkUrl("https://exemplo.com/app.apk"), "https://exemplo.com/app.apk");
-  assert.ok(!APK_URL_PADRAO.includes("jvvvv780"), "o link antigo (repositório pessoal, 404) não pode voltar");
-});
-
-test("desktop: só com a variável do deploy - sem ela o card diz \"Em breve\", nunca um link quebrado", () => {
-  assert.equal(resolverDesktopUrl(undefined), null);
-  assert.equal(resolverDesktopUrl("   "), null);
-  assert.equal(resolverDesktopUrl(` ${DESKTOP_URL_RELEASES} `), DESKTOP_URL_RELEASES);
-  assert.ok(DESKTOP_URL_RELEASES.endsWith("/releases/latest/download/BioFrequencia.exe"), "o nome do arquivo é o que o workflow do desktop publica");
+test("nenhum endereço de download do GitHub: os arquivos saem do próprio site (lib/downloads.ts)", () => {
+  // Regressão: os botões da página de downloads levavam a escola para o GitHub.
+  for (const [nome, valor] of Object.entries(config)) {
+    assert.ok(!String(valor).includes("github.com"), `${nome} aponta para o GitHub`);
+  }
 });
