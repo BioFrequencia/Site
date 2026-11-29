@@ -36,7 +36,17 @@ test("situação: conferido ou ainda não conferido", () => {
   const conferido = situacaoDoCanal("whatsapp", canal({ provedor: "meta", verificado_em: "2026-11-20T13:00:00Z" }), false);
   assert.equal(conferido.texto, "Conferido");
   assert.match(conferido.detalhe, /^Conferido em /);
-  assert.equal(situacaoDoCanal("email", canal(), false).texto, "Não conferido");
+  const naoConferido = situacaoDoCanal("email", canal(), false);
+  assert.equal(naoConferido.texto, "Não conferido");
+  assert.equal(naoConferido.classe, "badge badge--atencao");
+  assert.match(naoConferido.detalhe, /Enviar teste/);
+});
+
+test("situação: conferência inconclusiva (texto em ultimo_erro, sem verificado_em) é não conferido", () => {
+  const inconclusivo = situacaoDoCanal("email", canal({ ultimo_erro: "o provedor não respondeu a tempo" }), true);
+  assert.equal(inconclusivo.classe, "badge badge--atencao");
+  assert.equal(inconclusivo.texto, "Não conferido");
+  assert.equal(inconclusivo.detalhe, "Ainda não conferido: o provedor não respondeu a tempo");
 });
 
 test("remetente: e-mail como está, número sem o 55 e o WhatsApp do sistema", () => {
