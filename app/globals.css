@@ -5906,6 +5906,397 @@ button.card-resumo .card-resumo-rotulo {
   margin: 12px -20px -20px;
 }
 
+/* ---------- Página inicial e contato (públicas, sem o menu) ----------
+   Seções de largura total com o conteúdo centralizado na mesma largura
+   do painel (--largura-conteudo), do celular ao 4K. Seções alternadas
+   mudam só o fundo; cada bloco é um painel com borda, como no painel. */
+.nav-publica-links {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: 4px;
+  list-style: none;
+}
+.nav-publica-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--raio-controle);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--cor-texto-2);
+}
+.nav-publica-links a:hover {
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto);
+}
+.nav-publica-acoes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+@media (max-width: 1080px) {
+  .nav-publica-links {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .nav-publica-cadastro {
+    display: none;
+  }
+}
+.cobertura-painel {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: var(--cor-fundo);
+}
+.inicio:focus {
+  outline: none;
+}
+.inicio-largura {
+  max-width: var(--largura-conteudo);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 56px);
+}
+.inicio .btn {
+  white-space: normal;
+  text-align: center;
+}
+.inicio a:not(.btn) {
+  color: var(--cor-destaque-texto);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.inicio input[type="checkbox"] {
+  accent-color: var(--cor-destaque);
+  width: 18px;
+  height: 18px;
+}
+.inicio-hero {
+  padding-block: clamp(40px, 7vw, 96px);
+  background: var(--cor-superficie);
+  border-bottom: 1px solid var(--cor-borda);
+}
+.inicio-hero-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 80px);
+}
+.inicio-sobretitulo {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cor-destaque-texto);
+}
+.inicio-hero h1 {
+  font-size: clamp(30px, 3.6vw, 48px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.inicio-lead {
+  max-width: 62ch;
+  margin-top: 18px;
+  font-size: clamp(16px, 1.3vw, 18px);
+  line-height: 1.6;
+  color: var(--cor-texto-2);
+}
+.inicio-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.inicio-acoes .btn {
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 16px;
+}
+.inicio-entrar {
+  margin-top: 16px;
+  font-size: 15px;
+  color: var(--cor-texto-suave);
+}
+/* A ilustração do topo: um alerta e a mensagem que a família recebe. */
+.inicio-amostra {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.amostra-cartao,
+.amostra-mensagem {
+  padding: 20px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-painel);
+  background: var(--cor-fundo);
+}
+.amostra-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.amostra-nome {
+  margin-top: 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.amostra-barra {
+  position: relative;
+  height: 10px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: var(--grafico-trilha);
+  border: 1px solid var(--cor-borda);
+}
+.amostra-barra span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--faixa-acima);
+}
+.amostra-barra i {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--cor-texto);
+}
+.amostra-legenda {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--cor-texto-suave);
+}
+.amostra-mensagem {
+  margin-left: clamp(0px, 4vw, 48px);
+  border-color: var(--cor-sucesso-borda);
+  background: var(--cor-sucesso-fundo);
+}
+.amostra-canal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cor-sucesso);
+}
+.amostra-canal .icon {
+  width: 16px;
+  height: 16px;
+}
+.amostra-mensagem p {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--cor-texto);
+}
+.inicio-secao {
+  padding-block: clamp(48px, 6vw, 88px);
+}
+.inicio-secao--alt {
+  background: var(--cor-superficie);
+  border-block: 1px solid var(--cor-borda);
+}
+.inicio-secao h1,
+.inicio-secao h2 {
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.inicio-secao-desc {
+  max-width: 68ch;
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--cor-texto-2);
+}
+.inicio-recursos,
+.inicio-publicos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  margin-top: 28px;
+  list-style: none;
+}
+.inicio-recurso {
+  padding: 22px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-painel);
+  background: var(--cor-superficie);
+}
+.inicio-secao--alt .inicio-recurso {
+  background: var(--cor-fundo);
+}
+.inicio-recurso > .icon {
+  width: 28px;
+  height: 28px;
+  color: var(--cor-destaque-texto);
+}
+.inicio-recurso h3 {
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.inicio-recurso p {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--cor-texto-2);
+}
+.inicio-passos {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 28px;
+  list-style: none;
+}
+.inicio-passos li {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.inicio-passos h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.inicio-passos p {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--cor-texto-2);
+}
+.inicio-lgpd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: start;
+}
+.inicio-lgpd > div > .icon {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 12px;
+  color: var(--cor-sucesso);
+}
+.inicio-cuidados {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+}
+.inicio-cuidados li {
+  display: flex;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.inicio-cuidados .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--cor-sucesso);
+}
+.inicio-chamadas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.inicio-chamada {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: clamp(22px, 3vw, 36px);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-painel);
+  background: var(--cor-superficie);
+}
+.inicio-chamada:first-child {
+  border-color: var(--cor-destaque-texto);
+  background: var(--cor-destaque-leve);
+}
+.inicio-secao .inicio-chamada h2 {
+  font-size: clamp(20px, 1.8vw, 24px);
+}
+.inicio-chamada p {
+  flex: 1;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--cor-texto-2);
+}
+.inicio-contato {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: start;
+}
+.inicio-contato .panel-meta {
+  margin-top: 16px;
+}
+@media (max-width: 1080px) {
+  .inicio-hero-grade,
+  .inicio-lgpd,
+  .inicio-contato {
+    grid-template-columns: 1fr;
+  }
+  .inicio-passos {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .inicio-passos li {
+    flex-direction: row;
+    gap: 14px;
+    padding: 14px 0;
+    border-top: 1px solid var(--cor-borda);
+  }
+  .inicio-passos li:first-child {
+    border-top: none;
+  }
+}
+@media (max-width: 720px) {
+  .inicio-chamadas {
+    grid-template-columns: 1fr;
+  }
+  .inicio-acoes .btn {
+    flex: 1 1 100%;
+  }
+}
+.rodape-publico {
+  padding-block: 28px;
+  border-top: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+}
+.rodape-publico-grade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.rodape-publico ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  list-style: none;
+}
+.rodape-publico a {
+  display: inline-block;
+  padding-block: 8px;
+  font-size: 15px;
+  color: var(--cor-texto-2);
+}
+.rodape-publico a:hover {
+  color: var(--cor-texto);
+  text-decoration: underline;
+}
+
 /* Formulário de contato (components/FormularioContato.tsx). */
 .form-contato-grade {
   display: grid;
