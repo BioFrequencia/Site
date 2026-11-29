@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  foraPorErro,
+  bloqueioPorErro,
   formatarTelefone,
   juntarComE,
   oQueEntraOcorrencias,
@@ -35,9 +35,9 @@ test("textos da importação com plural e 'e' antes do último", () => {
   assert.equal(oQueEntraOcorrencias({ atrasos_novos: 0, saidas_novas: 0, alunos_novos: 1, turmas_novas: 0 }), "1 aluno novo");
   assert.equal(oQueEntraTurmas({ turmas_novas: 0, alunos_novos: 2, alunos_completados: 1 }), "2 alunos e 1 aluno completado");
   assert.equal(oQueEntraTurmas({ turmas_novas: 0, alunos_novos: 0, alunos_completados: 3 }), "3 alunos completados");
-  assert.equal(foraPorErro(0), "");
-  assert.equal(foraPorErro(1), "; a linha com erro fica de fora");
-  assert.equal(foraPorErro(4), "; as 4 linhas com erro ficam de fora");
+  assert.equal(bloqueioPorErro(0), "");
+  assert.equal(bloqueioPorErro(1), "A planilha tem 1 linha com erro: corrija e envie a planilha de novo. Nada é importado enquanto houver erro.");
+  assert.equal(bloqueioPorErro(4), "A planilha tem 4 linhas com erro: corrija e envie a planilha de novo. Nada é importado enquanto houver erro.");
 });
 
 test("telefone da prévia fica legível", () => {

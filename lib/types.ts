@@ -968,6 +968,8 @@ export interface ResumoImportacao {
 export interface PreviaImportacao {
   arquivo: { nome: string; hash: string };
   avisos: string[];
+  /** false quando alguma linha tem erro (a confirmação recusa) ou não há nada novo. */
+  pode_importar?: boolean;
   turmas: TurmaImportada[];
   alunos: AlunoImportado[];
   resumo: ResumoImportacao;
@@ -1031,6 +1033,8 @@ export interface ResumoOcorrenciasImportadas {
 export interface PreviaOcorrencias {
   arquivo: { nome: string; hash: string };
   avisos: string[];
+  /** false quando alguma linha tem erro (a confirmação recusa) ou não há nada novo. */
+  pode_importar?: boolean;
   linhas: OcorrenciaImportada[];
   resumo: ResumoOcorrenciasImportadas;
 }

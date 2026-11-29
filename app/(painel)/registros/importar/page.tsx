@@ -14,7 +14,7 @@ import {
   useImportacao,
 } from "@/components/Importacao";
 import { formatarData } from "@/lib/format";
-import { SELO_SITUACAO, foraPorErro, oQueEntraOcorrencias, quantidade } from "@/lib/importacao";
+import { SELO_SITUACAO, bloqueioPorErro, oQueEntraOcorrencias, quantidade } from "@/lib/importacao";
 import type { OcorrenciaImportada, PreviaOcorrencias, ResultadoOcorrencias } from "@/lib/types";
 
 const NOME_DO_TIPO = { atraso: "Entrada atrasada", saida: "Saída antecipada" } as const;
@@ -29,8 +29,10 @@ const NOME_DO_TIPO = { atraso: "Entrada atrasada", saida: "Saída antecipada" } 
  * responsáveis não recebem aviso por registro importado - só o de limite.
  *
  * A entrada/saída é opcional: uma linha só com o nome e a turma de um
- * aluno que a escola ainda não tem cadastra o aluno (e a turma, se for
- * nova), sem data de nascimento - a importação de Turmas e alunos completa.
+ * aluno que a escola ainda não tem cadastra o aluno, sem data de
+ * nascimento - a importação de Turmas e alunos completa. A turma precisa
+ * existir: esta planilha não cria turma (turma sem horário aceitava
+ * registro a qualquer hora).
  */
 export default function ImportarOcorrenciasPage() {
   const { etapa, erro, previa, soErros, setSoErros, lerArquivo, confirmar, recomecar } = useImportacao<
@@ -78,7 +80,8 @@ export default function ImportarOcorrenciasPage() {
             <PassoModelo baixar={Api.baixarModeloOcorrencias}>
               Para os dias sem internet: anote na aba Ocorrências uma linha por entrada atrasada ou saída antecipada. A aba Alunos traz
               o código de cada aluno da escola - digite o código e o nome e a turma aparecem sozinhos. Aluno que a escola ainda não tem:
-              escreva o nome completo e a turma; ele é cadastrado na importação (a entrada ou saída é opcional).
+              escreva o nome completo e a turma; ele é cadastrado na importação (a entrada ou saída é opcional). A turma precisa estar
+              cadastrada, com o horário: esta planilha não cria turma.
             </PassoModelo>
             <PassoArquivo etapa={etapa} nomeDaPrevia={previa?.arquivo.nome ?? null} erro={erro} onArquivo={lerArquivo} />
           </div>
@@ -130,15 +133,18 @@ export default function ImportarOcorrenciasPage() {
               <RodapeDaPrevia
                 erro={erro}
                 legenda={
-                  entra
-                    ? `Vai registrar ${entra}${foraPorErro(comErro)}.${
-                        cadastra ? " Os alunos novos entram sem data de nascimento: complete pela importação de Turmas e alunos." : ""
-                      } Os responsáveis não recebem aviso por registro importado; o aviso de limite continua valendo.`
-                    : "Não há nada novo para registrar nesta planilha."
+                  comErro > 0
+                    ? bloqueioPorErro(comErro)
+                    : entra
+                      ? `Vai registrar ${entra}.${
+                          cadastra ? " Os alunos novos entram sem data de nascimento: complete pela importação de Turmas e alunos." : ""
+                        } Os responsáveis não recebem aviso por registro importado; o aviso de limite continua valendo.`
+                      : "Não há nada novo para registrar nesta planilha."
                 }
+                bloqueada={comErro > 0}
                 gravando={etapa.tipo === "gravando"}
-                podeConfirmar={entra !== ""}
-                rotuloConfirmar={entra ? `Registrar ${entra}` : "Nada para registrar"}
+                podeConfirmar={entra !== "" && comErro === 0 && previa.pode_importar !== false}
+                rotuloConfirmar={comErro > 0 ? "Corrija os erros para importar" : entra ? `Registrar ${entra}` : "Nada para registrar"}
                 rotuloGravando="Registrando…"
                 onConfirmar={confirmar}
                 onRecomecar={recomecar}
@@ -151,13 +157,12 @@ export default function ImportarOcorrenciasPage() {
   );
 }
 
-/** O que entrou e o que ficou de fora (já registrado ou com erro). */
+/** O que entrou e o que já estava registrado. */
 function ResultadoDaImportacao({ resultado }: { resultado: ResultadoOcorrencias }) {
   const { atrasos_criados: atrasos, saidas_criadas: saidas, avisos_de_limite: avisos } = resultado;
   const alunos = resultado.alunos_criados ?? 0;
   const turmas = resultado.turmas_criadas ?? 0;
   const jaTinha = resultado.resumo.existentes;
-  const comErro = resultado.resumo.com_erro;
   return (
     <>
       <ul className="importacao-numeros">
@@ -195,12 +200,6 @@ function ResultadoDaImportacao({ resultado }: { resultado: ResultadoOcorrencias 
       )}
       {jaTinha > 0 && (
         <p className="results-caption">O que já estava registrado ({quantidade(jaTinha, "linha", "linhas")}) ficou como estava.</p>
-      )}
-      {comErro > 0 && (
-        <p className="results-caption">
-          {comErro === 1 ? "A linha com erro ficou de fora" : `As ${comErro} linhas com erro ficaram de fora`}: corrija na planilha e
-          importe de novo; o que já entrou não duplica.
-        </p>
       )}
     </>
   );
