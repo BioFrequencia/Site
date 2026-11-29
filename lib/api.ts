@@ -14,7 +14,13 @@ import type {
   ContaCriada,
   EmailConfirmado,
   AvisosDoRegistro,
+  CanaisDeEnvio,
+  CanalEnvio,
   CanalResponsavel,
+  ConferenciaCanal,
+  DadosCanalEmail,
+  DadosCanalWhatsapp,
+  TipoCanalEnvio,
   ChamadoAdmin,
   ConfiguracaoEscola,
   ContaAdmin,
@@ -675,6 +681,16 @@ export const Api = {
   // Equipe do sistema (tela /admin; a API responde 404 para as outras contas)
   adminResumo: (opcoes?: OpcoesChamada) => post<ResumoSistema>("admin/resumo.php", {}, opcoes),
   /** verificarDominio: consulta (só leitura) o domínio do remetente no Resend. */
+  // Envio automático da escola: o e-mail e o WhatsApp próprios (só a gestão altera).
+  canaisDeEnvio: () => post<CanaisDeEnvio>("escola/canais.php", {}),
+  salvarCanalEmail: (dados: DadosCanalEmail) =>
+    post<{ canal: CanalEnvio; conferencia: ConferenciaCanal }>("escola/salvarCanal.php", { canal: "email", ...dados }),
+  salvarCanalWhatsapp: (dados: DadosCanalWhatsapp) =>
+    post<{ canal: CanalEnvio; conferencia: ConferenciaCanal }>("escola/salvarCanal.php", { canal: "whatsapp", ...dados }),
+  /** Uma mensagem de teste pelo canal da escola, para um e-mail ou celular de quem configura. */
+  testarCanalDeEnvio: (canal: TipoCanalEnvio, destino: string) =>
+    post<{ situacao: "enviado" | "falhou"; motivo: string | null }>("escola/testarCanal.php", { canal, destino }),
+  removerCanalDeEnvio: (canal: TipoCanalEnvio) => post<null>("escola/removerCanal.php", { canal }),
   adminDiagnosticoEnvio: (verificarDominio = false) =>
     post<DiagnosticoEnvio>("admin/diagnosticoEnvio.php", { verificar_dominio: verificarDominio }),
   adminEscolas: (busca: string, emUso: boolean, pagina: number) =>

@@ -11,6 +11,7 @@ import { Modal } from "@/components/Modal";
 import { ModalAprovacao } from "@/components/ModalAprovacao";
 import { useToast } from "@/components/Toast";
 import { formatarDataHora, plural } from "@/lib/format";
+import { resumoCanaisDasEscolas } from "@/lib/envio";
 import {
   ROTULOS_CARGO,
   ROTULOS_CATEGORIA_CHAMADO,
@@ -284,6 +285,9 @@ function PainelEnvioMensagens() {
                     </span>
                   </div>
                   <p className="panel-meta">{descricao}</p>
+                  {diagnostico.canais_das_escolas && (
+                    <p className="panel-meta">{resumoCanaisDasEscolas(diagnostico.canais_das_escolas[canal])}</p>
+                  )}
                   <dl className="envio-numeros">
                     <div>
                       <dt>Enviadas pelo sistema</dt>

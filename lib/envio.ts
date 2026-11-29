@@ -1,0 +1,80 @@
+// Envio automático da escola (Escola > Envio automático): o selo de cada
+// canal, por onde uma notificação saiu e o resumo do diagnóstico da equipe.
+// Funções puras, testadas em envio.test.ts.
+
+import { formatarDataHora, formatarTelefone } from "./format.ts";
+import type { CanalEnvio, ResumoCanaisDasEscolas, TipoCanalEnvio } from "./types";
+
+export const NOME_DO_PROVEDOR: Record<CanalEnvio["provedor"], string> = {
+  brevo: "Brevo",
+  resend: "Resend",
+  meta: "Meta (WhatsApp Cloud API)",
+};
+
+export interface SituacaoDoCanal {
+  classe: string;
+  texto: string;
+  detalhe: string;
+}
+
+/**
+ * O selo e a frase de um canal na tela. Sem canal próprio, diz por onde
+ * os avisos saem hoje: pelo canal do sistema ou por ninguém (ficam em
+ * Notificações para a escola mandar).
+ */
+export function situacaoDoCanal(tipo: TipoCanalEnvio, canal: CanalEnvio | null, sistema: boolean): SituacaoDoCanal {
+  if (canal === null) {
+    if (sistema) {
+      return {
+        classe: "badge badge--neutral",
+        texto: "Usando o do sistema",
+        detalhe:
+          tipo === "email"
+            ? "Sem e-mail próprio: os avisos saem pelo remetente do BioFrequência."
+            : "Sem WhatsApp próprio: os avisos saem pelo número do BioFrequência.",
+      };
+    }
+    return {
+      classe: "badge badge--pendente",
+      texto: "Sem envio automático",
+      detalhe:
+        tipo === "email"
+          ? "Sem e-mail para os avisos: eles ficam em Notificações, para a escola mandar por outro meio."
+          : "Sem WhatsApp automático: os avisos ficam em Notificações, com o link pronto para mandar pelo WhatsApp da escola.",
+    };
+  }
+  if (canal.ultimo_erro) {
+    return { classe: "badge badge--erro", texto: "Com erro", detalhe: `Último erro: ${canal.ultimo_erro}` };
+  }
+  if (canal.verificado_em) {
+    return {
+      classe: "badge badge--enviada",
+      texto: "Conferido",
+      detalhe: `Conferido em ${formatarDataHora(canal.verificado_em)}: os avisos saem por aqui.`,
+    };
+  }
+  return {
+    classe: "badge badge--atencao",
+    texto: "Não conferido",
+    detalhe: "O provedor ainda não confirmou esta configuração: use Enviar teste para conferir.",
+  };
+}
+
+/**
+ * Por onde uma notificação saiu (remetente_envio): o e-mail, o número da
+ * escola (55 + DDD + número) ou "sistema" (o WhatsApp do BioFrequência).
+ */
+export function remetenteLegivel(remetente: string): string {
+  if (remetente === "sistema") return "WhatsApp do BioFrequência";
+  if (remetente.includes("@")) return remetente;
+  const digitos = remetente.replace(/\D/g, "");
+  return formatarTelefone(digitos.length > 11 && digitos.startsWith("55") ? digitos.slice(2) : digitos);
+}
+
+/** Diagnóstico da equipe: quantas escolas têm o próprio canal, conferido ou com erro. */
+export function resumoCanaisDasEscolas({ escolas, verificadas, com_erro }: ResumoCanaisDasEscolas): string {
+  if (escolas === 0) return "Nenhuma escola com canal próprio: todas usam o do sistema.";
+  const partes = [verificadas === 1 ? "1 conferido" : `${verificadas} conferidos`];
+  if (com_erro > 0) partes.push(`${com_erro} com erro`);
+  return `${escolas === 1 ? "1 escola" : `${escolas} escolas`} com canal próprio (${partes.join(", ")}).`;
+}

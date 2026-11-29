@@ -11,6 +11,7 @@ import { MostrarMais, useListaParcial } from "@/components/MostrarMais";
 import { useToast } from "@/components/Toast";
 import { ModalAprovacao } from "@/components/ModalAprovacao";
 import { AbaAnoLetivo } from "@/components/AnoLetivo";
+import { AbaEnvioAutomatico } from "@/components/EnvioAutomatico";
 import { formatarData, formatarDataHora, iniciais } from "@/lib/format";
 import {
   PERIODOS_COM_HORARIO,
@@ -26,13 +27,14 @@ import {
   type TipoCalendario,
 } from "@/lib/types";
 
-type Aba = "escola" | "turmas" | "calendario" | "avisos" | "equipe" | "ano";
+type Aba = "escola" | "turmas" | "calendario" | "avisos" | "envio" | "equipe" | "ano";
 
 const ABAS: { id: Aba; rotulo: string; icone: string }[] = [
   { id: "escola", rotulo: "Escola", icone: "building" },
   { id: "turmas", rotulo: "Turmas e horários", icone: "clock" },
   { id: "calendario", rotulo: "Calendário", icone: "calendar" },
   { id: "avisos", rotulo: "Regras e avisos", icone: "bell" },
+  { id: "envio", rotulo: "Envio automático", icone: "send" },
   { id: "equipe", rotulo: "Equipe", icone: "users" },
   // Só a gestão (a aba some para a coordenação).
   { id: "ano", rotulo: "Ano letivo", icone: "calendar" },
@@ -117,6 +119,7 @@ export default function EscolaPage() {
           {aba === "turmas" && <AbaTurmas dados={dados} podeEditar={podeEditar} aoMudar={carregar} />}
           {aba === "calendario" && <AbaCalendario dados={dados} podeEditar={podeEditar} aoMudar={carregar} trocarAno={setAno} />}
           {aba === "avisos" && <AbaAvisos dados={dados} podeEditar={podeEditar} aoMudar={carregar} />}
+          {aba === "envio" && <AbaEnvioAutomatico />}
           {aba === "equipe" && <AbaEquipe />}
           {aba === "ano" && podeEditar && <AbaAnoLetivo />}
         </div>
