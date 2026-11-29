@@ -10,7 +10,7 @@ import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { ModalAprovacao } from "@/components/ModalAprovacao";
 import { useToast } from "@/components/Toast";
-import { formatarDataHora, plural } from "@/lib/format";
+import { formatarDataHora, formatarTelefone, plural } from "@/lib/format";
 import { resumoCanaisDasEscolas } from "@/lib/envio";
 import {
   ROTULOS_CARGO,
@@ -19,6 +19,7 @@ import {
   ROTULOS_STATUS_CHAMADO,
   type AcaoEquipe,
   type ChamadoAdmin,
+  type ContatoComercial,
   type ContaAdmin,
   type DiagnosticoEnvio,
   type EscolaAdmin,
@@ -29,13 +30,14 @@ import {
   type StatusChamado,
 } from "@/lib/types";
 
-type Aba = "geral" | "contas" | "escolas" | "chamados";
+type Aba = "geral" | "contas" | "escolas" | "chamados" | "contatos";
 
 const ABAS: { id: Aba; rotulo: string; icone: string }[] = [
   { id: "geral", rotulo: "Visão geral", icone: "home" },
   { id: "contas", rotulo: "Contas", icone: "users" },
   { id: "escolas", rotulo: "Escolas", icone: "building" },
   { id: "chamados", rotulo: "Chamados de suporte", icone: "headset" },
+  { id: "contatos", rotulo: "Contatos", icone: "mail" },
 ];
 
 const ROTULOS_SITUACAO: Record<SituacaoConta, string> = {
@@ -61,12 +63,26 @@ const MENSAGENS_ACAO: Partial<Record<AcaoEquipe | "confirmar_email", string>> = 
 export default function AdminPage() {
   const { coordenacao } = useAuth();
   const [aba, setAba] = useState<Aba>("geral");
+  // Contatos novos do formulário da página inicial (o número na aba).
+  const [contatosNovos, setContatosNovos] = useState(0);
 
   // ?aba=contas abre direto na aba (o link do e-mail de pedido de acesso).
   useEffect(() => {
     const pedida = new URLSearchParams(window.location.search).get("aba");
     if (ABAS.some((item) => item.id === pedida)) setAba(pedida as Aba);
   }, []);
+
+  const administrador = !!coordenacao?.administrador;
+  useEffect(() => {
+    if (!administrador) return;
+    let ativo = true;
+    Api.adminContatos(1, true, { segundoPlano: true }).then((resposta) => {
+      if (ativo && resposta.sucesso && resposta.dados) setContatosNovos(resposta.dados.novos);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [administrador]);
 
   function trocarAba(nova: Aba) {
     setAba(nova);
@@ -84,7 +100,7 @@ export default function AdminPage() {
 
   return (
     <>
-      <Topbar titulo="Administração" subtitulo="Equipe do sistema: contas, escolas e chamados de suporte de todas as escolas." />
+      <Topbar titulo="Administração" subtitulo="Equipe do sistema: contas, escolas, chamados de suporte e os contatos da página inicial." />
       <div className="abas-conta" role="tablist" aria-label="Seções da administração">
         {ABAS.map((item) => (
           <button
@@ -97,6 +113,12 @@ export default function AdminPage() {
           >
             <Icon name={item.icone} />
             {item.rotulo}
+            {item.id === "contatos" && contatosNovos > 0 && (
+              <span className="badge badge--atencao">
+                {contatosNovos}
+                <span className="sr-only"> {contatosNovos === 1 ? "novo" : "novos"}</span>
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -105,6 +127,7 @@ export default function AdminPage() {
         {aba === "contas" && <AbaContas />}
         {aba === "escolas" && <AbaEscolas />}
         {aba === "chamados" && <AbaChamados />}
+        {aba === "contatos" && <AbaContatos onNovos={setContatosNovos} />}
       </div>
     </>
   );
@@ -825,6 +848,121 @@ function AbaChamados() {
                   </div>
                 </div>
               )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} onMudar={setPagina} />
+    </div>
+  );
+}
+
+/**
+ * Os contatos do formulário "Fale com a equipe" da página inicial. A
+ * resposta é por e-mail (fora do sistema); aqui a equipe marca o que já leu.
+ */
+function AbaContatos({ onNovos }: { onNovos: (novos: number) => void }) {
+  const { mostrarToast } = useToast();
+  const [contatos, setContatos] = useState<ContatoComercial[] | null>(null);
+  const [soNovos, setSoNovos] = useState(false);
+  const [pagina, setPagina] = useState(1);
+  const [totalPaginas, setTotalPaginas] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [novos, setNovos] = useState(0);
+  const [salvando, setSalvando] = useState<number | null>(null);
+
+  const carregar = useCallback(async () => {
+    const resposta = await Api.adminContatos(pagina, soNovos);
+    if (resposta.sucesso && resposta.dados) {
+      setContatos(resposta.dados.contatos);
+      setTotalPaginas(Math.max(1, resposta.dados.total_paginas));
+      setTotal(resposta.dados.total_registros);
+      setNovos(resposta.dados.novos);
+      onNovos(resposta.dados.novos);
+    } else {
+      setContatos([]);
+      mostrarToast(resposta.mensagem, true);
+    }
+  }, [pagina, soNovos, onNovos, mostrarToast]);
+
+  useEffect(() => {
+    carregar();
+  }, [carregar]);
+
+  async function marcar(contato: ContatoComercial, lido: boolean) {
+    setSalvando(contato.id_contato);
+    const resposta = await Api.adminMarcarContatoLido(contato.id_contato, lido);
+    setSalvando(null);
+    if (!resposta.sucesso) {
+      mostrarToast(resposta.mensagem, true);
+      return;
+    }
+    mostrarToast(lido ? "Contato marcado como lido." : "Contato marcado como não lido.");
+    carregar();
+  }
+
+  return (
+    <div className="panel">
+      <div className="filter-bar">
+        <div className="filtro" role="group" aria-labelledby="admin-mostrar-contatos">
+          <span id="admin-mostrar-contatos" className="filtro-rotulo">
+            Mostrar
+          </span>
+          <div className="pill-group">
+            <button type="button" aria-pressed={!soNovos} className={`filter-pill${!soNovos ? " active" : ""}`} onClick={() => { setSoNovos(false); setPagina(1); }}>
+              Todos
+            </button>
+            <button type="button" aria-pressed={soNovos} className={`filter-pill${soNovos ? " active" : ""}`} onClick={() => { setSoNovos(true); setPagina(1); }}>
+              Só os novos
+            </button>
+          </div>
+        </div>
+        <span className="panel-meta filtro-total" aria-live="polite">
+          {plural(total, "contato", "contatos")} · {plural(novos, "novo", "novos")}
+        </span>
+      </div>
+      {contatos === null ? (
+        <Esqueleto variante="lista" texto="Carregando os contatos…" />
+      ) : contatos.length === 0 ? (
+        <div className="empty-state">
+          <Icon name="inbox" />
+          <p>{soNovos ? "Nenhum contato novo." : "Nenhum contato recebido ainda."}</p>
+        </div>
+      ) : (
+        <ul className="lista-chamados">
+          {contatos.map((contato) => (
+            <li key={contato.id_contato} className="chamado-admin">
+              <div className="chamado-cabecalho">
+                <b>{contato.nome}</b>
+                {contato.lido_em ? <span className="badge badge--neutral">Lido</span> : <span className="badge badge--atencao">Novo</span>}
+                <span className="panel-meta">{formatarDataHora(contato.criado_em)}</span>
+              </div>
+              <p className="chamado-meta">
+                <a href={`mailto:${contato.email}`} className="link-contato">
+                  {contato.email}
+                </a>
+                {contato.telefone && ` · ${formatarTelefone(contato.telefone)}`}
+                {(contato.cargo || contato.escola) && ` · ${[contato.cargo, contato.escola].filter(Boolean).join(", ")}`}
+              </p>
+              <p className="chamado-mensagem">{contato.mensagem}</p>
+              <div className="acoes-linha contato-acoes">
+                {contato.lido_em && (
+                  <span className="panel-meta">
+                    Lido em {formatarDataHora(contato.lido_em)}
+                    {contato.lido_por ? ` por ${contato.lido_por}` : ""}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => marcar(contato, !contato.lido_em)}
+                  disabled={salvando !== null}
+                  aria-busy={salvando === contato.id_contato}
+                >
+                  {contato.lido_em ? "Marcar como não lido" : "Marcar como lido"}
+                  <span className="sr-only"> — contato de {contato.nome}</span>
+                </button>
+              </div>
             </li>
           ))}
         </ul>

@@ -28,6 +28,7 @@ import type {
   EscolaAdmin,
   EscolaCatalogo,
   ItemCalendario,
+  ListaContatos,
   ListaPaginada,
   MembroEquipe,
   Ocorrencia,
@@ -724,6 +725,11 @@ export const Api = {
     post<ListaPaginada & { chamados: ChamadoAdmin[] }>("admin/chamados.php", { status, pagina }),
   adminResponderChamado: (idChamado: number, status: Exclude<StatusChamado, "aberto">, resposta: string | null) =>
     post<null>("admin/responderChamado.php", { id_chamado: idChamado, status, resposta }),
+  /** Mensagens do formulário de contato da página inicial, das mais novas às mais antigas (20 por página). */
+  adminContatos: (pagina: number, soNovos: boolean, opcoes?: OpcoesChamada) =>
+    post<ListaContatos>("admin/contatos.php", { pagina, so_novos: soNovos }, opcoes),
+  adminMarcarContatoLido: (idContato: number, lido: boolean) =>
+    post<{ id_contato: number; lido_em: string | null }>("admin/marcarContatoLido.php", { id_contato: idContato, lido }),
   adminImportarCatalogo: () =>
     post<{ total: number; inseridas: number; atualizadas: number; vinculadas: number }>("admin/importarCatalogo.php", {}),
 };

@@ -6615,3 +6615,20 @@ button.card-resumo .card-resumo-rotulo {
     flex: 1;
   }
 }
+
+/* Administração › Contatos: o e-mail abre a resposta no programa de e-mail. */
+.link-contato {
+  color: var(--cor-destaque-texto);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.contato-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
