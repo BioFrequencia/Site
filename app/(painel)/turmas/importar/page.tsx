@@ -14,7 +14,7 @@ import {
   useImportacao,
 } from "@/components/Importacao";
 import { formatarData } from "@/lib/format";
-import { SELO_SITUACAO, foraPorErro, formatarTelefone, oQueEntraTurmas, quantidade } from "@/lib/importacao";
+import { SELO_SITUACAO, bloqueioPorErro, formatarTelefone, oQueEntraTurmas, quantidade } from "@/lib/importacao";
 import type { AlunoImportado, PreviaImportacao, ResultadoImportacao, TurmaImportada } from "@/lib/types";
 
 /**
@@ -67,8 +67,8 @@ export default function ImportarPlanilhaPage() {
           <div className="importacao-passos">
             <PassoModelo baixar={Api.baixarModeloImportacao}>
               O modelo tem as abas Turmas e Alunos, com listas de período e gênero e as turmas que a sua escola já tem. Uma
-              linha por turma ou por aluno. Só o nome e a turma são obrigatórios: período, nascimento, gênero e responsável
-              podem ficar em branco e ser completados depois.
+              linha por turma ou por aluno. Turma nova precisa do período e do início e do fim da aula. Do aluno, só o nome e a
+              turma são obrigatórios: nascimento, gênero e responsável podem ser completados depois.
             </PassoModelo>
             <PassoArquivo etapa={etapa} nomeDaPrevia={previa?.arquivo.nome ?? null} erro={erro} onArquivo={lerArquivo} />
           </div>
@@ -117,13 +117,16 @@ export default function ImportarPlanilhaPage() {
               <RodapeDaPrevia
                 erro={erro}
                 legenda={
-                  entra
-                    ? `Vai cadastrar ${entra}${foraPorErro(comErro)}. Tudo entra de uma vez.`
-                    : "Não há nada novo para cadastrar nesta planilha."
+                  comErro > 0
+                    ? bloqueioPorErro(comErro)
+                    : entra
+                      ? `Vai cadastrar ${entra}. Tudo entra de uma vez.`
+                      : "Não há nada novo para cadastrar nesta planilha."
                 }
+                bloqueada={comErro > 0}
                 gravando={etapa.tipo === "gravando"}
-                podeConfirmar={entra !== ""}
-                rotuloConfirmar={entra ? `Cadastrar ${entra}` : "Nada para cadastrar"}
+                podeConfirmar={entra !== "" && comErro === 0 && previa.pode_importar !== false}
+                rotuloConfirmar={comErro > 0 ? "Corrija os erros para importar" : entra ? `Cadastrar ${entra}` : "Nada para cadastrar"}
                 rotuloGravando="Cadastrando…"
                 onConfirmar={confirmar}
                 onRecomecar={recomecar}
@@ -138,12 +141,11 @@ export default function ImportarPlanilhaPage() {
 
 /**
  * O que a importação cadastrou (só o que entrou: nada de "0 turmas novas")
- * e o que ficou de fora: o que a escola já tinha e as linhas com erro.
+ * e o que a escola já tinha.
  */
 function ResultadoDaImportacao({ resultado }: { resultado: ResultadoImportacao }) {
   const { turmas_criadas: turmas, alunos_criados: alunos, responsaveis_criados: responsaveis, vinculos_criados: vinculos } = resultado;
   const jaTinha = resultado.resumo.turmas_existentes + resultado.resumo.alunos_existentes;
-  const comErro = resultado.resumo.turmas_com_erro + resultado.resumo.alunos_com_erro;
   return (
     <>
       <ul className="importacao-numeros">
@@ -178,12 +180,6 @@ function ResultadoDaImportacao({ resultado }: { resultado: ResultadoImportacao }
       {jaTinha > 0 && (
         <p className="results-caption">O que a escola já tinha ({quantidade(jaTinha, "linha", "linhas")}) ficou como estava.</p>
       )}
-      {comErro > 0 && (
-        <p className="results-caption">
-          {comErro === 1 ? "A linha com erro ficou de fora" : `As ${comErro} linhas com erro ficaram de fora`}: corrija na planilha e
-          importe de novo; o que já entrou não duplica.
-        </p>
-      )}
     </>
   );
 }
@@ -211,7 +207,7 @@ function TabelaTurmas({ turmas }: { turmas: TurmaImportada[] }) {
               </td>
               <td className="celula-titulo">{turma.nome || "(sem nome)"}</td>
               <td data-label="Período">{turma.periodo ?? "-"}</td>
-              <td data-label="Horário">{turma.inicio && turma.fim ? `${turma.inicio}–${turma.fim}` : "do período"}</td>
+              <td data-label="Horário">{turma.inicio && turma.fim ? `${turma.inicio}–${turma.fim}` : "-"}</td>
               <td data-label="Situação">
                 <span className={SELO_SITUACAO[turma.situacao].classe}>{SELO_SITUACAO[turma.situacao].texto}</span>
               </td>

@@ -70,10 +70,14 @@ export function oQueEntraOcorrencias(resumo: {
   return juntarComE(partes);
 }
 
-/** O pedaço da legenda da prévia sobre as linhas com erro ("; as 3 linhas com erro ficam de fora"). */
-export function foraPorErro(comErro: number): string {
+/**
+ * Por que a importação está parada - a API recusa a confirmação enquanto
+ * houver linha com erro -, ou "" quando pode seguir.
+ */
+export function bloqueioPorErro(comErro: number): string {
   if (comErro <= 0) return "";
-  return comErro === 1 ? "; a linha com erro fica de fora" : `; as ${comErro} linhas com erro ficam de fora`;
+  const linhas = comErro === 1 ? "A planilha tem 1 linha com erro" : `A planilha tem ${comErro} linhas com erro`;
+  return `${linhas}: corrija e envie a planilha de novo. Nada é importado enquanto houver erro.`;
 }
 
 /** "11988887777" => "(11) 98888-7777"; para a prévia ficar legível. */

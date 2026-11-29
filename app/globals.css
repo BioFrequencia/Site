@@ -5119,6 +5119,10 @@ button.card-resumo .card-resumo-rotulo {
   flex-wrap: wrap;
   gap: 10px;
 }
+.importacao-confirmar > .aviso-dia {
+  flex: 1 1 320px;
+  margin: 0;
+}
 .importacao-pronta {
   display: flex;
   flex-direction: column;

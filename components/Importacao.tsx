@@ -216,10 +216,14 @@ export function Observacoes({ erros, avisos }: { erros: string[]; avisos: string
   );
 }
 
-/** Fim da prévia: o erro da confirmação, o que vai entrar e os botões. */
+/**
+ * Fim da prévia: o erro da confirmação, o que vai entrar e os botões. Com
+ * "bloqueada" (alguma linha com erro), a legenda vira um aviso.
+ */
 export function RodapeDaPrevia({
   erro,
   legenda,
+  bloqueada = false,
   gravando,
   podeConfirmar,
   rotuloConfirmar,
@@ -229,6 +233,7 @@ export function RodapeDaPrevia({
 }: {
   erro: string | null;
   legenda: ReactNode;
+  bloqueada?: boolean;
   gravando: boolean;
   podeConfirmar: boolean;
   rotuloConfirmar: string;
@@ -244,7 +249,14 @@ export function RodapeDaPrevia({
         </p>
       )}
       <div className="importacao-confirmar">
-        <p className="results-caption">{legenda}</p>
+        {bloqueada ? (
+          <div className="aviso-dia" role="status">
+            <Icon name="alert" />
+            <span>{legenda}</span>
+          </div>
+        ) : (
+          <p className="results-caption">{legenda}</p>
+        )}
         <div className="importacao-acoes">
           <button type="button" className="btn" onClick={onRecomecar} disabled={gravando}>
             Escolher outro arquivo

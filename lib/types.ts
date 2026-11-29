@@ -154,11 +154,16 @@ export interface Sala {
   id_sala: number;
   nome_sala: string;
   periodo_sala: string;
-  /** Horário gravado na turma (null: vale o padrão do período). */
+  /** Horário gravado na turma (null só nas turmas antigas: vale o padrão do período). */
   horario_inicio?: string | null;
   horario_fim?: string | null;
   /** Horário que vale de fato (o da turma ou o padrão do período). */
   horario?: HorarioTurma;
+  /**
+   * false: turma antiga, com período "Indefinido" e sem horário, que aceita
+   * registro das 07:00 às 23:00 até a gestão definir. Ausente (API antiga): definida.
+   */
+  horario_definido?: boolean;
   total_alunos?: number;
 }
 
@@ -454,6 +459,8 @@ export interface PresencasDoDia {
 }
 
 export const PERIODOS_SALA = ["Matutino", "Vespertino", "Noturno", "Integral", "Indefinido"] as const;
+/** Os períodos que uma turma pode gravar: "Indefinido" só sobra nas turmas antigas. */
+export const PERIODOS_COM_HORARIO = ["Matutino", "Vespertino", "Noturno", "Integral"] as const;
 
 export const CANAIS_ACOMPANHAMENTO = [
   "Ligação para responsável",
@@ -968,6 +975,8 @@ export interface ResumoImportacao {
 export interface PreviaImportacao {
   arquivo: { nome: string; hash: string };
   avisos: string[];
+  /** false quando alguma linha tem erro (a confirmação recusa) ou não há nada novo. */
+  pode_importar?: boolean;
   turmas: TurmaImportada[];
   alunos: AlunoImportado[];
   resumo: ResumoImportacao;
@@ -1031,6 +1040,8 @@ export interface ResumoOcorrenciasImportadas {
 export interface PreviaOcorrencias {
   arquivo: { nome: string; hash: string };
   avisos: string[];
+  /** false quando alguma linha tem erro (a confirmação recusa) ou não há nada novo. */
+  pode_importar?: boolean;
   linhas: OcorrenciaImportada[];
   resumo: ResumoOcorrenciasImportadas;
 }
