@@ -10,15 +10,17 @@ export interface ListaParcial<T> {
   visiveis: T[];
   total: number;
   restantes: number;
+  /** Quantos itens cada "Mostrar mais" acrescenta. */
+  passo: number;
   expandida: boolean;
   mostrarMais: () => void;
   recolher: () => void;
 }
 
 /**
- * Lista que não cresce sem fim na tela: começa com os primeiros
- * PASSO_DA_LISTA itens e cresce de PASSO_DA_LISTA em PASSO_DA_LISTA no
- * "Mostrar mais". Quando a lista muda de assunto (outro dia, outra turma,
+ * Lista que não cresce sem fim na tela: começa com os primeiros "passo"
+ * itens (PASSO_DA_LISTA, se não disser outro) e cresce de passo em passo
+ * no "Mostrar mais". Quando a lista muda de assunto (outro dia, outra turma,
  * outro filtro - a "chave"), volta ao começo.
  */
 export function useListaParcial<T>(itens: readonly T[], chave = "", passo = PASSO_DA_LISTA): ListaParcial<T> {
@@ -29,6 +31,7 @@ export function useListaParcial<T>(itens: readonly T[], chave = "", passo = PASS
     visiveis: itens.slice(0, limite),
     total: itens.length,
     restantes: Math.max(0, itens.length - limite),
+    passo,
     expandida: limite > passo,
     mostrarMais: () => setEstado({ chave, limite: limite + passo }),
     recolher: () => setEstado({ chave, limite: passo }),
@@ -56,7 +59,7 @@ export function MostrarMais<T>({ lista, nome = "itens" }: { lista: ListaParcial<
         {lista.restantes > 0 && (
           <button type="button" className="btn btn-sm" onClick={lista.mostrarMais}>
             <Icon name="chevronDown" />
-            Mostrar mais {Math.min(lista.restantes, PASSO_DA_LISTA)}
+            Mostrar mais {Math.min(lista.restantes, lista.passo)}
           </button>
         )}
       </div>

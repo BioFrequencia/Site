@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatarDataHora } from "@/lib/format";
-import { NOME_DO_PROVEDOR, remetenteLegivel, situacaoDoCanal } from "@/lib/envio";
+import { credencialMascarada, NOME_DO_PROVEDOR, remetenteLegivel, situacaoDoCanal } from "@/lib/envio";
 import type { CanaisDeEnvio, CanalEnvio, ProvedorEmail, TipoCanalEnvio } from "@/lib/types";
 import { Esqueleto } from "./Esqueleto";
 import { Icon } from "./Icon";
@@ -82,13 +82,13 @@ function linhasDoCanal(canal: CanalEnvio): [string, string][] {
       ["Número", remetenteLegivel(canal.remetente)],
       ["ID do número", canal.id_numero ?? "-"],
       ["Modelo", canal.modelo ? `${canal.modelo} (${canal.idioma_modelo ?? "pt_BR"})` : "-"],
-      ["Token", canal.credencial_final ?? "-"],
+      ["Token", credencialMascarada(canal.credencial_final) ?? "-"],
     ];
   }
   return [
     ["Provedor", NOME_DO_PROVEDOR[canal.provedor]],
     ["Remetente", canal.nome_remetente ? `${canal.nome_remetente} <${canal.remetente}>` : canal.remetente],
-    ["Chave de API", canal.credencial_final ?? "-"],
+    ["Chave de API", credencialMascarada(canal.credencial_final) ?? "-"],
   ];
 }
 
@@ -224,7 +224,7 @@ function CampoCredencial({
         autoComplete="new-password"
         spellCheck={false}
         value={valor}
-        placeholder={finalSalvo ? `Em branco, mantém a salva (${finalSalvo})` : exemplo}
+        placeholder={finalSalvo ? `Em branco, mantém a salva (${credencialMascarada(finalSalvo)})` : exemplo}
         aria-describedby={`${id}-ajuda`}
         onChange={(e) => aoMudar(e.target.value)}
       />

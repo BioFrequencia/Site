@@ -43,21 +43,34 @@ export function situacaoDoCanal(tipo: TipoCanalEnvio, canal: CanalEnvio | null, 
           : "Sem WhatsApp automático: os avisos ficam em Notificações, com o link pronto para mandar pelo WhatsApp da escola.",
     };
   }
+  // Quando a conferência ao salvar não é conclusiva, a API guarda o motivo
+  // em ultimo_erro sem verificado_em: é "não conferido", não "com erro".
+  if (!canal.verificado_em) {
+    return {
+      classe: "badge badge--atencao",
+      texto: "Não conferido",
+      detalhe: canal.ultimo_erro
+        ? `Ainda não conferido: ${canal.ultimo_erro}`
+        : "O provedor ainda não confirmou esta configuração: use Enviar teste para conferir.",
+    };
+  }
   if (canal.ultimo_erro) {
     return { classe: "badge badge--erro", texto: "Com erro", detalhe: `Último erro: ${canal.ultimo_erro}` };
   }
-  if (canal.verificado_em) {
-    return {
-      classe: "badge badge--enviada",
-      texto: "Conferido",
-      detalhe: `Conferido em ${formatarDataHora(canal.verificado_em)}: os avisos saem por aqui.`,
-    };
-  }
   return {
-    classe: "badge badge--atencao",
-    texto: "Não conferido",
-    detalhe: "O provedor ainda não confirmou esta configuração: use Enviar teste para conferir.",
+    classe: "badge badge--enviada",
+    texto: "Conferido",
+    detalhe: `Conferido em ${formatarDataHora(canal.verificado_em)}: os avisos saem por aqui.`,
   };
+}
+
+/**
+ * O final da chave salva como a tela mostra ("••••1234"). A API manda só
+ * os últimos caracteres; se já vierem com os pontos, não repete.
+ */
+export function credencialMascarada(final: string | null | undefined): string | null {
+  const caracteres = (final ?? "").replace(/^[•*\s]+/, "").trim();
+  return caracteres ? `••••${caracteres}` : null;
 }
 
 /**

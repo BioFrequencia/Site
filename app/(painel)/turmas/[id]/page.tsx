@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Api } from "@/lib/api";
@@ -41,6 +41,7 @@ export default function AlunoDetalhePage() {
   const [historico, setHistorico] = useState<HistoricoAluno | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const ultimoPedidoDoHistorico = useRef(0);
 
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
   const [acompanhamentos, setAcompanhamentos] = useState<Acompanhamento[]>([]);
@@ -73,8 +74,11 @@ export default function AlunoDetalhePage() {
 
   /** O histórico do período, com os cancelados (a lista os mostra à parte): o histórico não perde nada. */
   async function carregarHistorico(periodoDoHistorico: PeriodoDaLista = periodo) {
+    const pedido = ++ultimoPedidoDoHistorico.current;
     setCarregando(true);
     const resposta = await Api.historicoAluno(idAluno, inicioDoPeriodo(periodoDoHistorico), undefined, true);
+    // Trocar o período várias vezes seguidas: só vale a resposta do último pedido.
+    if (pedido !== ultimoPedidoDoHistorico.current) return;
     if (resposta.sucesso && resposta.dados) {
       setHistorico(resposta.dados);
       setErro(null);

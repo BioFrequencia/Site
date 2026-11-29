@@ -333,7 +333,8 @@ function AbaTurmas({ dados, podeEditar, aoMudar }: { dados: DadosEscola; podeEdi
   const [inicio, setInicio] = useState("");
   const [fim, setFim] = useState("");
   const [salvando, setSalvando] = useState(false);
-  const [acao, setAcao] = useState<{ tipo: "encerrar" | "excluir"; turma: TurmaDaEscola } | null>(null);
+  // comHistorico: a API recusou a exclusão (409) porque a turma já teve alunos ou registros.
+  const [acao, setAcao] = useState<{ tipo: "encerrar" | "excluir"; turma: TurmaDaEscola; comHistorico?: boolean } | null>(null);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [executando, setExecutando] = useState(false);
 
@@ -351,6 +352,7 @@ function AbaTurmas({ dados, podeEditar, aoMudar }: { dados: DadosEscola; podeEdi
     setExecutando(false);
     if (!resposta.sucesso) {
       setErroAcao(resposta.mensagem);
+      if (acao.tipo === "excluir" && resposta.status === 409) setAcao({ ...acao, comHistorico: true });
       return;
     }
     setAcao(null);
@@ -583,8 +585,8 @@ function AbaTurmas({ dados, podeEditar, aoMudar }: { dados: DadosEscola; podeEdi
           <button type="button" className="btn" onClick={() => setAcao(null)} disabled={executando}>
             Voltar
           </button>
-          {acao?.tipo === "excluir" && erroAcao ? (
-            <button type="button" className="btn btn-primary" onClick={() => setAcao({ tipo: "encerrar", turma: acao.turma })}>
+          {acao?.tipo === "excluir" && acao.comHistorico ? (
+            <button type="button" className="btn btn-primary" onClick={() => pedir("encerrar", acao.turma)}>
               Encerrar a turma
             </button>
           ) : (

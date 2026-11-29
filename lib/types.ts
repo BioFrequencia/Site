@@ -803,7 +803,7 @@ export interface DadosAnoLetivo {
   encerradas?: number;
   ano_atual?: number;
   ano_letivo_encerrado?: number | null;
-  /** O ano que o encerramento fecha e o ano novo, se a gestão não escolher outro. */
+  /** O ano que o encerramento fecha e o ano novo (sempre o seguinte: a API não aceita outro). */
   ano_a_encerrar?: number;
   ano_novo?: number;
   lembrete?: boolean;
@@ -917,7 +917,7 @@ export interface DiagnosticoEnvio {
 export type TipoCanalEnvio = "email" | "whatsapp";
 export type ProvedorEmail = "brevo" | "resend";
 
-/** Um canal próprio da escola, sem segredo: da chave, só o final ("••••1234"). */
+/** Um canal próprio da escola, sem segredo: da chave, só os últimos caracteres ("1234"). */
 export interface CanalEnvio {
   provedor: ProvedorEmail | "meta";
   /** O e-mail remetente ou o número do WhatsApp (55 + DDD + número). */
