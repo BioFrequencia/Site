@@ -165,6 +165,9 @@ export interface Sala {
    */
   horario_definido?: boolean;
   total_alunos?: number;
+  /** Migração 016: a turma encerrada some das listas do dia a dia (o histórico fica). */
+  situacao_sala?: "ativa" | "encerrada";
+  encerrada_em?: string | null;
 }
 
 /** Situação do aluno pela taxa de entradas atrasadas e saídas antecipadas (user/filtroAluno.php). */
@@ -278,6 +281,8 @@ export interface Dashboard {
   /** Registros antigos num fim de semana, feriado ou dia sem aula: não entram nas contas. */
   fora_do_calendario: number;
   prioridade_lista: Alerta[];
+  /** Migração 016: está na hora de a gestão encerrar este ano letivo (só para a gestão). */
+  lembrete_ano_letivo?: { ano: number } | null;
 }
 
 export type TipoRegistro = "atraso" | "saida";
@@ -308,6 +313,8 @@ export interface RegistroEvento extends SituacaoCancelamento {
   origem?: OrigemAtraso | null;
   retirado_por?: string | null;
   registrado_por?: string | null;
+  /** Migração 016: a turma em que o registro aconteceu (o aluno pode ter mudado de turma depois). */
+  nome_sala?: string | null;
 }
 
 /** O aluno na janela de alerta da escola (o mesmo número que decide o aviso ao responsável). */
@@ -346,10 +353,17 @@ export interface HistoricoAluno {
     /** Migração 014: quem saiu da escola continua com a ficha aberta. */
     situacao_aluno?: SituacaoAluno;
     saiu_em?: string | null;
+    /** Migração 016: a turma do aluno pode ter sido encerrada. */
+    situacao_sala?: "ativa" | "encerrada";
+    /** Para o formulário "Editar cadastro" (migração 016). */
+    dta_nasc_aluno?: string | null;
+    genero_aluno?: string;
   };
   periodo: { inicio: string; fim: string };
   atrasos: RegistroEvento[];
   saidas: RegistroEvento[];
+  /** Migração 016: a turma de cada ano letivo, da mais recente para a mais antiga. */
+  matriculas?: MatriculaAluno[];
   indicador: IndicadorAluno | null;
   /** Só a gestão restaura um registro cancelado. */
   pode_restaurar?: boolean;
@@ -724,35 +738,97 @@ export const ROTULOS_RESUMO: Record<FrequenciaResumo, string> = {
   desligado: "Não mandar resumo",
 };
 
-/** Situação do aluno na escola (migração 014): quem saiu some das listas, com o histórico guardado. */
-export type SituacaoAluno = "ativo" | "concluiu" | "transferido";
+/**
+ * Situação do aluno na escola (migrações 014 e 016): quem saiu some das
+ * listas, com o histórico guardado.
+ */
+export type SituacaoAluno = "ativo" | "concluiu" | "transferido" | "abandonou";
 
 export const ROTULOS_SITUACAO_ALUNO: Record<SituacaoAluno, string> = {
   ativo: "Na escola",
   concluiu: "Concluiu",
   transferido: "Transferido(a)",
+  abandonou: "Deixou a escola",
 };
 
-/** escola/anoLetivo.php: as turmas com os alunos ativos, para encerrar o ano. */
+/** Como terminou a matrícula do ano (migração 016). */
+export type ResultadoMatricula = "aprovado" | "reprovado" | "concluiu" | "transferido" | "abandonou" | "remanejado";
+
+export const ROTULOS_RESULTADO_MATRICULA: Record<ResultadoMatricula, string> = {
+  aprovado: "Aprovado(a)",
+  reprovado: "Repetiu o ano",
+  concluiu: "Concluiu",
+  transferido: "Transferido(a)",
+  abandonou: "Deixou a escola",
+  remanejado: "Mudou de turma",
+};
+
+/** Em que turma o aluno esteve num ano letivo; fim null = a matrícula de agora. */
+export interface MatriculaAluno {
+  ano_letivo: number;
+  id_sala: number;
+  nome_sala: string;
+  inicio: string;
+  fim: string | null;
+  resultado: ResultadoMatricula | null;
+}
+
+/** user/atualizarAluno.php: o cadastro salvo (o nome já em maiúsculas). */
+export interface AlunoAtualizado {
+  id_aluno: number;
+  nome_aluno: string;
+  id_sala: number;
+  nome_sala: string;
+  dta_nasc_aluno: string | null;
+  genero_aluno: string;
+}
+
+/** O que a escola tem sobre o aluno: o cadastro com histórico não pode ser excluído (user/excluirAluno.php, 409). */
+export type HistoricoDoCadastro = Record<string, number>;
+
+/** escola/anoLetivo.php: as turmas ATIVAS com os alunos ativos, para encerrar o ano. */
 export interface TurmaDoAnoLetivo {
   id_sala: number;
   nome_sala: string;
   periodo_sala: string | null;
   alunos: { id_aluno: number; nome_aluno: string }[];
+  /** Só o preenchimento inicial: a próxima série com a mesma letra, "concluiu" na última, ou null. */
+  sugestao?: { destino: number | "concluiu" | null; motivo: string };
 }
 
 export interface DadosAnoLetivo {
   turmas: TurmaDoAnoLetivo[];
   ex_alunos: number;
+  /** Migração 016 (APIs antigas não mandam). */
+  encerradas?: number;
+  ano_atual?: number;
+  ano_letivo_encerrado?: number | null;
+  /** O ano que o encerramento fecha e o ano novo, se a gestão não escolher outro. */
+  ano_a_encerrar?: number;
+  ano_novo?: number;
+  lembrete?: boolean;
 }
 
 /** O que acontece com uma turma ou um aluno no fim do ano: fica, passa para outra turma ou sai. */
-export type DestinoAnoLetivo = "manter" | "concluiu" | "transferido" | number;
+export type DestinoAnoLetivo = "manter" | "concluiu" | "transferido" | "abandonou" | number;
 
 export interface ResultadoAnoLetivo {
   movidos: number;
   sairam: number;
   biometrias_apagadas: number;
+  reprovados?: number;
+  turmas_encerradas?: number;
+  ano_novo?: number;
+}
+
+/** escola/encerrarAnoLetivo.php: o que a gestão confirmou. */
+export interface PedidoEncerramento {
+  ano_novo?: number;
+  turmas: { id_sala: number; destino: DestinoAnoLetivo }[];
+  /** resultado "reprovado": repetiu o ano (fica na turma, ou vai para a escolhida). */
+  excecoes: { id_aluno: number; destino: DestinoAnoLetivo; resultado?: "aprovado" | "reprovado" }[];
+  /** Encerra as turmas que tinham alunos e ficaram sem nenhum (a da série inicial costuma receber alunos novos). */
+  encerrar_turmas_vazias?: boolean;
 }
 
 export interface ExAluno {

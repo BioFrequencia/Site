@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -14,6 +14,7 @@ import { ModalRegistro, useAvisoDoRegistro } from "@/components/ModalRegistro";
 import { ModalCorrecaoRegistro, type AlvoCorrecao } from "@/components/ModalCorrecaoRegistro";
 import { ModalEditarResponsavel, ModalResponsavel } from "@/components/ModalResponsavel";
 import { EntradasESaidasDoAluno } from "@/components/EntradasESaidasDoAluno";
+import { ModalEditarAluno } from "@/components/ModalEditarAluno";
 import { classeBadgeStatus, formatarCpf, formatarData, formatarDataHora, formatarPercentual, formatarTelefone, plural } from "@/lib/format";
 import { inicioDoPeriodo, type PeriodoDaLista } from "@/lib/listas";
 import {
@@ -23,6 +24,7 @@ import {
   type HistoricoAluno,
   type Responsavel,
   type TipoRegistro,
+  ROTULOS_RESULTADO_MATRICULA,
   ROTULOS_SITUACAO_ALUNO,
   type SituacaoAluno,
 } from "@/lib/types";
@@ -30,7 +32,9 @@ import {
 export default function AlunoDetalhePage() {
   const params = useParams<{ id: string }>();
   const idAluno = Number(params.id);
+  const router = useRouter();
   const { mostrarToast } = useToast();
+  const [editandoCadastro, setEditandoCadastro] = useState(false);
 
   // Entradas e saídas do ano, paginadas (components/EntradasESaidasDoAluno).
   const [periodo, setPeriodo] = useState<PeriodoDaLista>("ano");
@@ -52,6 +56,20 @@ export default function AlunoDetalhePage() {
   const gestao = coordenacao?.papel === "gestor";
   const [retirando, setRetirando] = useState(false);
   const [mudandoSituacao, setMudandoSituacao] = useState(false);
+  // O mesmo objeto enquanto o formulário está aberto: o modal só recomeça quando abre de novo.
+  const alunoParaEditar = useMemo(
+    () =>
+      editandoCadastro && historico
+        ? {
+            id_aluno: historico.aluno.id_aluno,
+            nome_aluno: historico.aluno.nome_aluno,
+            id_sala: historico.aluno.id_sala ?? null,
+            dta_nasc_aluno: historico.aluno.dta_nasc_aluno ?? null,
+            genero_aluno: historico.aluno.genero_aluno ?? null,
+          }
+        : null,
+    [editandoCadastro, historico]
+  );
 
   /** O histórico do período, com os cancelados (a lista os mostra à parte): o histórico não perde nada. */
   async function carregarHistorico(periodoDoHistorico: PeriodoDaLista = periodo) {
@@ -173,6 +191,9 @@ export default function AlunoDetalhePage() {
                       <Icon name="logout" /> Retirar da escola
                     </button>
                   )}
+                  <button type="button" className="btn" onClick={() => setEditandoCadastro(true)}>
+                    <Icon name="user" /> Editar cadastro
+                  </button>
                   <Link href={`/notificacoes/enviar?aluno=${idAluno}`} className="btn">
                     <Icon name="send" /> Mensagem aos responsáveis
                   </Link>
@@ -237,6 +258,36 @@ export default function AlunoDetalhePage() {
             carregando={carregando}
             onCorrigir={setAlvo}
           />
+
+          {historico.matriculas && historico.matriculas.length > 0 && (
+            <div className="panel secao">
+              <div className="panel-head">
+                <h2>Histórico escolar</h2>
+                <span className="panel-meta">A turma de cada ano letivo</span>
+              </div>
+              <ul className="historico-escolar">
+                {historico.matriculas.map((matricula) => (
+                  <li key={`${matricula.ano_letivo}-${matricula.id_sala}-${matricula.inicio}`}>
+                    <span>
+                      <span className="historico-escolar-ano">{matricula.ano_letivo}</span> · {matricula.nome_sala}
+                      <span className="panel-meta">
+                        {" "}
+                        · desde {formatarData(matricula.inicio)}
+                        {matricula.fim ? ` até ${formatarData(matricula.fim)}` : ""}
+                      </span>
+                    </span>
+                    {matricula.fim === null ? (
+                      <span className="badge badge--enviada">Atual</span>
+                    ) : (
+                      <span className="badge badge--neutral">
+                        {matricula.resultado ? ROTULOS_RESULTADO_MATRICULA[matricula.resultado] : "Ano encerrado"}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="panel panel-tabela secao">
             <div className="panel-head">
@@ -409,11 +460,34 @@ export default function AlunoDetalhePage() {
           <button type="button" className="btn" onClick={() => mudarSituacao("concluiu")} disabled={mudandoSituacao}>
             Concluiu
           </button>
+          <button type="button" className="btn" onClick={() => mudarSituacao("abandonou")} disabled={mudandoSituacao}>
+            Deixou a escola
+          </button>
           <button type="button" className="btn btn-primary" onClick={() => mudarSituacao("transferido")} disabled={mudandoSituacao}>
             Foi transferido(a)
           </button>
         </div>
       </Modal>
+
+      <ModalEditarAluno
+        aluno={alunoParaEditar}
+        podeExcluir={gestao}
+        onFechar={() => setEditandoCadastro(false)}
+        onSalvo={(mensagem) => {
+          setEditandoCadastro(false);
+          mostrarToast(mensagem);
+          carregarTudo();
+        }}
+        onExcluido={(mensagem) => {
+          setEditandoCadastro(false);
+          mostrarToast(mensagem);
+          router.push("/turmas");
+        }}
+        onRetirar={() => {
+          setEditandoCadastro(false);
+          setRetirando(true);
+        }}
+      />
 
       <ModalRegistro
         tipo={modalRegistro}

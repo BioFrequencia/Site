@@ -69,8 +69,10 @@ import type {
   Responsavel,
   Sala,
   StatusNotificacao,
+  AlunoAtualizado,
   DadosAnoLetivo,
-  DestinoAnoLetivo,
+  HistoricoDoCadastro,
+  PedidoEncerramento,
   ListaExAlunos,
   ResultadoAnoLetivo,
   SituacaoAluno,
@@ -375,8 +377,9 @@ export const Api = {
     post<{ escolas: EscolaCatalogo[] }>("escola/buscar.php", { busca }, { autenticado: false }),
 
   // Alunos / turmas
-  listarSalas: () => post<Sala[]>("user/listarSalas.php", {}),
-  /** Sem horário, vale o padrão do período. */
+  /** Só as turmas ativas; com incluirEncerradas, também as encerradas (migração 016). */
+  listarSalas: (incluirEncerradas = false) =>
+    post<Sala[]>("user/listarSalas.php", incluirEncerradas ? { incluir_encerradas: true } : {}),
   /** Período e horário são obrigatórios: turma sem horário aceitava registro a qualquer hora. */
   cadastrarTurma: (nomeSala: string, periodoSala: string, horario: { inicio: string; fim: string }) =>
     post<Sala>("user/addSala.php", {
@@ -654,13 +657,22 @@ export const Api = {
   /** Só a gestão: as turmas com os alunos ativos, para encerrar o ano letivo. */
   anoLetivo: () => post<DadosAnoLetivo>("escola/anoLetivo.php", {}),
   /** Só a gestão: cada turma passa para outra, conclui ou fica; exceções por aluno. */
-  encerrarAnoLetivo: (turmas: { id_sala: number; destino: DestinoAnoLetivo }[], excecoes: { id_aluno: number; destino: DestinoAnoLetivo }[]) =>
-    post<ResultadoAnoLetivo>("escola/encerrarAnoLetivo.php", { turmas, excecoes }),
-  /** Só a gestão: tira um aluno da escola (transferência) ou traz de volta. */
+  encerrarAnoLetivo: (pedido: PedidoEncerramento) => post<ResultadoAnoLetivo>("escola/encerrarAnoLetivo.php", { ...pedido }),
+  /** Só a gestão: tira um aluno da escola (transferência, abandono) ou traz de volta. */
   mudarSituacaoAluno: (idAluno: number, situacao: SituacaoAluno) =>
     post<{ situacao: SituacaoAluno; biometrias_apagadas: number }>("user/situacaoAluno.php", { id_aluno: idAluno, situacao }),
   /** Quem já saiu da escola, do mais recente ao mais antigo. */
   exAlunos: (pagina: number, busca = "") => post<ListaExAlunos>("user/exAlunos.php", { pagina, busca }),
+  /** Corrige o cadastro de um aluno ativo (qualquer conta da escola); trocar a turma é um remanejamento. */
+  atualizarAluno: (idAluno: number, mudancas: { nome_aluno?: string; id_sala?: number; dta_nasc_aluno?: string | null; genero_aluno?: string }) =>
+    post<AlunoAtualizado>("user/atualizarAluno.php", { id_aluno: idAluno, ...mudancas }),
+  /** Só a gestão, só o cadastro feito por engano (sem histórico); com histórico: 409 com dados.historico. */
+  excluirAluno: (idAluno: number) => post<{ id_aluno: number; historico?: HistoricoDoCadastro }>("user/excluirAluno.php", { id_aluno: idAluno }),
+  /** Só a gestão: encerra a turma sem alunos ativos, ou a reabre. */
+  encerrarTurma: (idSala: number, reabrir = false) =>
+    post<{ id_sala: number; situacao_sala: "ativa" | "encerrada"; alunos_ativos?: number }>("escola/encerrarTurma.php", { id_sala: idSala, reabrir }),
+  /** Só a gestão, só a turma criada por engano (sem alunos, matrículas nem registros). */
+  excluirTurma: (idSala: number) => post<{ id_sala: number }>("escola/excluirTurma.php", { id_sala: idSala }),
   salvarConfiguracaoEscola: (mudancas: Partial<ConfiguracaoEscola>) =>
     post<ConfiguracaoEscola>("escola/salvarConfiguracao.php", { ...mudancas }),
   /** Só a gestão: o contato da PRÓPRIA escola nas mensagens aos responsáveis (vazio apaga). */
