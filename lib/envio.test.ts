@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { remetenteLegivel, resumoCanaisDasEscolas, situacaoDoCanal } from "./envio.ts";
+import { credencialMascarada, remetenteLegivel, resumoCanaisDasEscolas, situacaoDoCanal } from "./envio.ts";
 import type { CanalEnvio } from "./types.ts";
 
 const canal = (mudancas: Partial<CanalEnvio> = {}): CanalEnvio => ({
@@ -10,7 +10,7 @@ const canal = (mudancas: Partial<CanalEnvio> = {}): CanalEnvio => ({
   id_numero: null,
   modelo: null,
   idioma_modelo: null,
-  credencial_final: "••••1234",
+  credencial_final: "1234",
   verificado_em: null,
   ultimo_teste_em: null,
   ultimo_erro: null,
@@ -47,6 +47,13 @@ test("situação: conferência inconclusiva (texto em ultimo_erro, sem verificad
   assert.equal(inconclusivo.classe, "badge badge--atencao");
   assert.equal(inconclusivo.texto, "Não conferido");
   assert.equal(inconclusivo.detalhe, "Ainda não conferido: o provedor não respondeu a tempo");
+});
+
+test("credencial: o final da chave aparece com os pontos, uma vez só", () => {
+  assert.equal(credencialMascarada("1234"), "••••1234");
+  assert.equal(credencialMascarada("••••1234"), "••••1234");
+  assert.equal(credencialMascarada(null), null);
+  assert.equal(credencialMascarada(""), null);
 });
 
 test("remetente: e-mail como está, número sem o 55 e o WhatsApp do sistema", () => {

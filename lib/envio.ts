@@ -65,6 +65,15 @@ export function situacaoDoCanal(tipo: TipoCanalEnvio, canal: CanalEnvio | null, 
 }
 
 /**
+ * O final da chave salva como a tela mostra ("••••1234"). A API manda só
+ * os últimos caracteres; se já vierem com os pontos, não repete.
+ */
+export function credencialMascarada(final: string | null | undefined): string | null {
+  const caracteres = (final ?? "").replace(/^[•*\s]+/, "").trim();
+  return caracteres ? `••••${caracteres}` : null;
+}
+
+/**
  * Por onde uma notificação saiu (remetente_envio): o e-mail, o número da
  * escola (55 + DDD + número) ou "sistema" (o WhatsApp do BioFrequência).
  */

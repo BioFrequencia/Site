@@ -917,7 +917,7 @@ export interface DiagnosticoEnvio {
 export type TipoCanalEnvio = "email" | "whatsapp";
 export type ProvedorEmail = "brevo" | "resend";
 
-/** Um canal próprio da escola, sem segredo: da chave, só o final ("••••1234"). */
+/** Um canal próprio da escola, sem segredo: da chave, só os últimos caracteres ("1234"). */
 export interface CanalEnvio {
   provedor: ProvedorEmail | "meta";
   /** O e-mail remetente ou o número do WhatsApp (55 + DDD + número). */
