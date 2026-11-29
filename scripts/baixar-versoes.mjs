@@ -56,6 +56,10 @@ function lerVariavel(nome) {
 
 class ErroDownload extends Error {}
 
+function textoLimite(h) {
+  return `${h.LIMITE_ARQUIVO_BYTES / 1_000_000} MB por arquivo da Vercel`;
+}
+
 function cabecalhosApi(token, accept = "application/vnd.github+json") {
   const cabecalhos = { Accept: accept, "User-Agent": AGENTE, "X-GitHub-Api-Version": "2022-11-28" };
   if (token) cabecalhos.Authorization = `Bearer ${token}`;
@@ -102,7 +106,7 @@ async function baixarArquivo(url, nome, cabecalhos, h) {
   const anunciado = Number(resposta.headers.get("content-length"));
   if (anunciado > 0 && h.excedeLimite(anunciado)) {
     await resposta.body.cancel();
-    throw new ErroDownload(`${nome} tem ${h.formatarTamanho(anunciado)}, acima do limite de ${h.formatarTamanho(h.LIMITE_ARQUIVO_BYTES)} por arquivo`);
+    throw new ErroDownload(`${nome} tem ${h.formatarTamanho(anunciado)}, acima do limite de ${textoLimite(h)}`);
   }
 
   const parcial = path.join(PASTA, `${nome}.parcial`);
@@ -112,7 +116,7 @@ async function baixarArquivo(url, nome, cabecalhos, h) {
     transform(pedaco, _codificacao, pronto) {
       tamanho += pedaco.length;
       if (h.excedeLimite(tamanho)) {
-        pronto(new ErroDownload(`${nome} passou do limite de ${h.formatarTamanho(h.LIMITE_ARQUIVO_BYTES)} por arquivo`));
+        pronto(new ErroDownload(`${nome} passou do limite de ${textoLimite(h)}`));
         return;
       }
       hash.update(pedaco);
@@ -154,7 +158,7 @@ async function baixarApp(h, token) {
   const asset = release ? h.escolherAssetApk(release) : null;
   if (release && !asset) throw new ErroDownload(`a release ${TAG_APP} de ${REPO_APP} não tem nenhum .apk`);
   if (asset && h.excedeLimite(asset.size)) {
-    throw new ErroDownload(`${asset.name} tem ${h.formatarTamanho(asset.size)}, acima do limite de ${h.formatarTamanho(h.LIMITE_ARQUIVO_BYTES)} por arquivo`);
+    throw new ErroDownload(`${asset.name} tem ${h.formatarTamanho(asset.size)}, acima do limite de ${textoLimite(h)}`);
   }
 
   const origem = asset
@@ -187,7 +191,7 @@ async function baixarDesktop(h, token) {
   const asset = h.escolherAssetDesktop(release);
   if (!asset) throw new ErroDownload(`a última release de ${repositorio} (${release.tag_name}) não tem nenhum .exe`);
   if (h.excedeLimite(asset.size)) {
-    throw new ErroDownload(`${asset.name} tem ${h.formatarTamanho(asset.size)}, acima do limite de ${h.formatarTamanho(h.LIMITE_ARQUIVO_BYTES)} por arquivo`);
+    throw new ErroDownload(`${asset.name} tem ${h.formatarTamanho(asset.size)}, acima do limite de ${textoLimite(h)}`);
   }
   const nome = h.nomeArquivoSeguro(asset.name) ?? NOME_DESKTOP_PADRAO;
   const origem = origemDoAsset(asset, token);
@@ -207,7 +211,8 @@ async function tentar(rotulo, tarefa) {
     informar(`${rotulo}: ${item.arquivo} (${item.tamanho} bytes${item.versao ? `, ${item.versao}` : ""}) baixado.`);
     return item;
   } catch (erro) {
-    const causa = erro?.cause?.code ? ` [${erro.cause.code}]` : "";
+    const detalhe = erro?.cause?.code ?? erro?.cause?.errors?.[0]?.code ?? erro?.cause?.message;
+    const causa = detalhe ? ` [${detalhe}]` : "";
     const mensagem = erro instanceof ErroDownload ? erro.message : `${erro?.name ?? "Erro"}: ${erro?.message ?? erro}${causa}`;
     avisar(`${rotulo} não foi baixado (${mensagem}). A página de downloads vai mostrar "Em breve" para ele.`);
     return null;
