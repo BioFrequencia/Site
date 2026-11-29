@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { remetenteLegivel, resumoCanaisDasEscolas, situacaoDoCanal } from "./envio.ts";
+import type { CanalEnvio } from "./types.ts";
+
+const canal = (mudancas: Partial<CanalEnvio> = {}): CanalEnvio => ({
+  provedor: "brevo",
+  remetente: "secretaria@escola.test",
+  nome_remetente: "E.E. Teste",
+  id_numero: null,
+  modelo: null,
+  idioma_modelo: null,
+  credencial_final: "••••1234",
+  verificado_em: null,
+  ultimo_teste_em: null,
+  ultimo_erro: null,
+  atualizado_em: "2026-11-20 10:00:00",
+  atualizado_por: "Ana",
+  ...mudancas,
+});
+
+test("situação: sem canal próprio, diz por onde os avisos saem", () => {
+  assert.equal(situacaoDoCanal("email", null, true).texto, "Usando o do sistema");
+  assert.match(situacaoDoCanal("email", null, true).detalhe, /remetente do BioFrequência/);
+  assert.equal(situacaoDoCanal("whatsapp", null, false).texto, "Sem envio automático");
+  assert.match(situacaoDoCanal("whatsapp", null, false).detalhe, /link pronto/);
+});
+
+test("situação: o erro vale mais que a conferência antiga", () => {
+  const comErro = situacaoDoCanal("email", canal({ verificado_em: "2026-11-01 08:00:00", ultimo_erro: "chave inválida" }), true);
+  assert.equal(comErro.classe, "badge badge--erro");
+  assert.equal(comErro.detalhe, "Último erro: chave inválida");
+});
+
+test("situação: conferido ou ainda não conferido", () => {
+  const conferido = situacaoDoCanal("whatsapp", canal({ provedor: "meta", verificado_em: "2026-11-20T13:00:00Z" }), false);
+  assert.equal(conferido.texto, "Conferido");
+  assert.match(conferido.detalhe, /^Conferido em /);
+  assert.equal(situacaoDoCanal("email", canal(), false).texto, "Não conferido");
+});
+
+test("remetente: e-mail como está, número sem o 55 e o WhatsApp do sistema", () => {
+  assert.equal(remetenteLegivel("secretaria@escola.test"), "secretaria@escola.test");
+  assert.equal(remetenteLegivel("5511999991111"), "(11) 99999-1111");
+  assert.equal(remetenteLegivel("551133334444"), "(11) 3333-4444");
+  assert.equal(remetenteLegivel("sistema"), "WhatsApp do BioFrequência");
+});
+
+test("diagnóstico: quantas escolas têm canal próprio", () => {
+  assert.equal(resumoCanaisDasEscolas({ escolas: 0, verificadas: 0, com_erro: 0 }), "Nenhuma escola com canal próprio: todas usam o do sistema.");
+  assert.equal(resumoCanaisDasEscolas({ escolas: 1, verificadas: 1, com_erro: 0 }), "1 escola com canal próprio (1 conferido).");
+  assert.equal(resumoCanaisDasEscolas({ escolas: 3, verificadas: 2, com_erro: 1 }), "3 escolas com canal próprio (2 conferidos, 1 com erro).");
+});

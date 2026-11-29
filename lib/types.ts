@@ -828,7 +828,58 @@ export interface DiagnosticoEnvio {
     "email" | "whatsapp",
     { enviadas: number; avisadas_por_fora: number; pendentes: number; erros: number; ultimo_erro: string | null; ultimo_erro_em: string | null }
   >;
+  /** Quantas escolas têm o próprio canal (migração 015; API antiga: ausente). */
+  canais_das_escolas?: Record<TipoCanalEnvio, ResumoCanaisDasEscolas>;
   dominio?: { situacao: string; texto: string };
+}
+
+// ---------------------------------------------------------------- envio automático da escola
+// escola/canais.php, salvarCanal.php, testarCanal.php e removerCanal.php (migração 015).
+
+export type TipoCanalEnvio = "email" | "whatsapp";
+export type ProvedorEmail = "brevo" | "resend";
+
+/** Um canal próprio da escola, sem segredo: da chave, só o final ("••••1234"). */
+export interface CanalEnvio {
+  provedor: ProvedorEmail | "meta";
+  /** O e-mail remetente ou o número do WhatsApp (55 + DDD + número). */
+  remetente: string;
+  nome_remetente: string | null;
+  /** WhatsApp: o ID do número de telefone na Meta (não é o telefone). */
+  id_numero: string | null;
+  modelo: string | null;
+  idioma_modelo: string | null;
+  credencial_final: string | null;
+  verificado_em: string | null;
+  ultimo_teste_em: string | null;
+  ultimo_erro: string | null;
+  atualizado_em: string | null;
+  atualizado_por: string | null;
+}
+
+export interface CanaisDeEnvio {
+  canais: Record<TipoCanalEnvio, CanalEnvio | null>;
+  /** O sistema tem provedor: sem canal próprio, os avisos da escola saem por ele. */
+  sistema: Record<TipoCanalEnvio, boolean>;
+  /** false: falta a chave do servidor que cifra as credenciais, e nada pode ser salvo. */
+  chave_servidor: boolean;
+  pode_editar: boolean;
+}
+
+/** A conferência do provedor ao salvar: "inconclusivo" grava e pede um envio de teste. */
+export interface ConferenciaCanal {
+  situacao: "ok" | "inconclusivo" | "recusado";
+  texto: string;
+}
+
+/** Credencial em branco mantém a gravada (mesmo provedor). */
+export type DadosCanalEmail = { provedor: ProvedorEmail; remetente: string; nome_remetente?: string; credencial?: string };
+export type DadosCanalWhatsapp = { numero: string; id_numero: string; modelo: string; idioma_modelo?: string; credencial?: string };
+
+export interface ResumoCanaisDasEscolas {
+  escolas: number;
+  verificadas: number;
+  com_erro: number;
 }
 
 export type SituacaoConta = "pendente" | "ativo" | "recusado" | "desativado";

@@ -5630,6 +5630,58 @@ button.card-resumo .card-resumo-rotulo {
   margin-left: auto;
 }
 
+/* Escola > Envio automático: o e-mail e o WhatsApp da própria escola. */
+.canal-envio-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.canal-envio .canal-envio-erro {
+  max-width: none;
+  margin: 0 0 12px;
+}
+.canal-envio-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.canal-envio-form,
+.canal-envio-teste {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cor-borda);
+}
+.canal-envio-teste-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.canal-envio-teste-linha input {
+  flex: 1 1 220px;
+  width: auto;
+  min-width: 0;
+}
+.canal-envio-ajuda {
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--cor-texto-suave);
+}
+.canal-envio-ajuda summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+.canal-envio-passos {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 8px;
+  padding-left: 20px;
+}
+
 /* Administração > Visão geral: envio de mensagens aos responsáveis. */
 .painel-envio {
   margin-top: 16px;
