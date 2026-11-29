@@ -2290,7 +2290,10 @@ a.link-forte:hover {
   color: var(--cor-texto);
 }
 @media (max-width: 480px) {
+  /* "Entrar" e "Cadastrar coordenação" não cabem ao lado da marca num
+     celular: descem para a linha de baixo em vez de alargar a página. */
   .top-public-nav {
+    flex-wrap: wrap;
     padding: 10px 16px;
   }
 }
