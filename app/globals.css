@@ -3784,15 +3784,6 @@ button.card-resumo .card-resumo-rotulo {
 .ano-letivo-sugestao {
   margin: 4px 0 0 28px;
 }
-.ano-letivo-ano {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin: 4px 0 12px;
-  font-size: 14px;
-  font-weight: 600;
-}
 .ano-letivo-vazias {
   display: flex;
   align-items: flex-start;

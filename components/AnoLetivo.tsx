@@ -28,7 +28,6 @@ export function AbaAnoLetivo() {
   const [erro, setErro] = useState<string | null>(null);
   const [destinos, setDestinos] = useState<Record<number, ValorDestino>>({});
   const [excecoes, setExcecoes] = useState<Record<number, ValorDestino>>({});
-  const [anoNovo, setAnoNovo] = useState<number | undefined>(undefined);
   const [encerrarVazias, setEncerrarVazias] = useState(false);
   const [aberta, setAberta] = useState<number | null>(null);
   const [confirmando, setConfirmando] = useState(false);
@@ -43,7 +42,6 @@ export function AbaAnoLetivo() {
       // Começa com a sugestão de cada turma: a gestão confere e muda o que precisar.
       setDestinos(Object.fromEntries(novos.turmas.map((turma) => [turma.id_sala, valorDaSugestao(turma.sugestao)])));
       setExcecoes({});
-      setAnoNovo(novos.ano_novo);
       setErro(null);
     } else {
       setErro(resposta.mensagem);
@@ -58,15 +56,14 @@ export function AbaAnoLetivo() {
   const resumo = useMemo(() => resumoDoEncerramento(turmas, destinos, excecoes), [turmas, destinos, excecoes]);
   const algoMuda = resumo.movidos + resumo.saem + resumo.repetem > 0;
 
-  // Os anos que dá para abrir: o atual e o seguinte, depois do último encerrado.
-  const anosPossiveis = dados?.ano_atual
-    ? [dados.ano_atual, dados.ano_atual + 1].filter((ano) => ano - 1 > (dados.ano_letivo_encerrado ?? 0))
-    : [];
-  const jaEncerrado = !!dados?.ano_atual && anosPossiveis.length === 0;
+  // A API só encerra o próprio ano (ano_a_encerrar): o ano novo é sempre o seguinte.
+  const anoAEncerrar = dados?.ano_a_encerrar;
+  const encerrado = dados?.ano_letivo_encerrado;
+  const jaEncerrado = encerrado != null && anoAEncerrar != null && encerrado >= anoAEncerrar;
 
   async function encerrar() {
     setEnviando(true);
-    const resposta = await Api.encerrarAnoLetivo(pedidoDoEncerramento(turmas, destinos, excecoes, anoNovo, encerrarVazias));
+    const resposta = await Api.encerrarAnoLetivo(pedidoDoEncerramento(turmas, destinos, excecoes, dados?.ano_novo, encerrarVazias));
     setEnviando(false);
     setConfirmando(false);
     if (!resposta.sucesso) {
@@ -83,8 +80,7 @@ export function AbaAnoLetivo() {
   if (erro) return <div className="error-block">{erro}</div>;
   if (!dados) return <Esqueleto variante="cartoes" texto="Carregando as turmas…" />;
 
-  const anoFechado = anoNovo ? anoNovo - 1 : dados.ano_a_encerrar;
-  const titulo = anoFechado ? `Encerrar o ano letivo de ${anoFechado}` : "Encerrar o ano letivo";
+  const titulo = anoAEncerrar ? `Encerrar o ano letivo de ${anoAEncerrar}` : "Encerrar o ano letivo";
 
   return (
     <>
@@ -108,18 +104,6 @@ export function AbaAnoLetivo() {
               deixou a escola) some das listas, do app e dos alertas, mas o histórico fica guardado e a ficha continua aberta. A
               biometria de quem sai é apagada. Abra a turma para mudar um aluno só.
             </p>
-            {anosPossiveis.length > 1 && (
-              <div className="ano-letivo-ano">
-                <label htmlFor="ano-novo">Os alunos vão para o ano letivo de</label>
-                <select id="ano-novo" className="filter-select" value={anoNovo ?? ""} onChange={(e) => setAnoNovo(Number(e.target.value))}>
-                  {anosPossiveis.map((ano) => (
-                    <option key={ano} value={ano}>
-                      {ano}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
             {turmas.length === 0 ? (
               <p className="results-caption">A escola não tem turmas ativas.</p>
             ) : (
