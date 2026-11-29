@@ -74,7 +74,8 @@ export function ModalEditarAluno({
     evento.preventDefault();
     if (!aluno) return;
     const mudancas: Parameters<typeof Api.atualizarAluno>[1] = {};
-    if (nome.trim() !== aluno.nome_aluno) mudancas.nome_aluno = nome.trim();
+    const nomeSalvo = nome.trim().toLocaleUpperCase("pt-BR");
+    if (nomeSalvo !== aluno.nome_aluno) mudancas.nome_aluno = nomeSalvo;
     if (idSala && Number(idSala) !== aluno.id_sala) mudancas.id_sala = Number(idSala);
     if ((nascimento || null) !== (aluno.dta_nasc_aluno ?? null)) mudancas.dta_nasc_aluno = nascimento || null;
     if (genero !== (aluno.genero_aluno ?? "Indefinido")) mudancas.genero_aluno = genero;
@@ -148,8 +149,11 @@ export function ModalEditarAluno({
               value={nome}
               maxLength={150}
               autoComplete="off"
+              autoCapitalize="characters"
+              // Só a exibição fica em maiúsculas: mudar o valor a cada tecla move o cursor para o fim.
+              style={{ textTransform: "uppercase" }}
               onChange={(e) => {
-                setNome(e.target.value.toLocaleUpperCase("pt-BR"));
+                setNome(e.target.value);
                 setErro(null);
               }}
               required
