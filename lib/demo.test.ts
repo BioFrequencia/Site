@@ -10,6 +10,7 @@ import {
   diaDeAulaMaisRecente,
   diasDeAulaNaJanela,
   estadoInicialDemo,
+  horarioSugerido,
   indicadoresDoAluno,
   registrarNaDemo,
   resumoDaDemo,
@@ -124,6 +125,17 @@ test("o registro respeita a tolerância, o horário da turma e um por dia", () =
   assert.match(validarRegistro(estado, { ...pedido, idAluno: 999 })!, /Escolha um aluno/);
   // A saída antecipada não tem tolerância.
   assert.equal(validarRegistro(estado, { ...pedido, tipo: "saida", hora: "07:05" }), null);
+
+  // O horário sugerido pelo formulário sempre passa.
+  const turma = estado.turmas.find((t) => t.id === ana.idTurma)!;
+  assert.equal(horarioSugerido(turma, "atraso"), "07:25");
+  assert.equal(horarioSugerido(turma, "saida"), "10:50");
+  for (const t of estado.turmas) {
+    for (const tipo of ["atraso", "saida"] as const) {
+      const alguem = estado.alunos.find((a) => a.idTurma === t.id && a.nome !== "Bruno Fictício")!;
+      assert.equal(validarRegistro(estado, { idAluno: alguem.id, tipo, hora: horarioSugerido(t, tipo), motivo: null }), null);
+    }
+  }
 
   const primeiro = registrarNaDemo(estado, pedido);
   assert.ok(primeiro.ok);

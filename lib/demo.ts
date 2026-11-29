@@ -332,6 +332,11 @@ export type ResultadoRegistroDemo =
     }
   | { ok: false; erro: string };
 
+/** O horário que o formulário já traz: 25 minutos depois do início, ou 1h30 antes do fim. */
+export function horarioSugerido(turma: TurmaDemo, tipo: TipoRegistroDemo): string {
+  return tipo === "atraso" ? paraHora(minutos(turma.inicio) + 25) : paraHora(minutos(turma.fim) - 90);
+}
+
 /** O mesmo que a API confere: horário da turma, tolerância e um registro de cada tipo por dia. */
 export function validarRegistro(estado: EstadoDemo, pedido: PedidoRegistroDemo, regras: RegrasDemo = REGRAS_DEMO): string | null {
   const aluno = estado.alunos.find((a) => a.id === pedido.idAluno);
