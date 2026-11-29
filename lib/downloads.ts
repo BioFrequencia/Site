@@ -88,10 +88,15 @@ export function escolherAssetApk(release: ReleaseGitHub, nome: string = NOME_APK
   return apks.find((a) => a.name.toLowerCase() === nome.toLowerCase()) ?? apks[0] ?? null;
 }
 
-/** O .exe da release do desktop, preferindo um instalador (setup/instalador) quando houver mais de um. */
+/** Pelo nome, se o .exe é um instalador ("setup"/"instalador") e não o programa em si. */
+export function ehInstalador(nome: string): boolean {
+  return /setup|instal/i.test(nome);
+}
+
+/** O .exe da release do desktop, preferindo um instalador quando houver mais de um. */
 export function escolherAssetDesktop(release: ReleaseGitHub): AssetRelease | null {
   const exes = release.assets.filter((a) => extensao(a.name) === "exe");
-  return exes.find((a) => /setup|instal/i.test(a.name)) ?? exes[0] ?? null;
+  return exes.find((a) => ehInstalador(a.name)) ?? exes[0] ?? null;
 }
 
 /**

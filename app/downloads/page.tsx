@@ -3,7 +3,7 @@ import path from "node:path";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { NavPublica } from "@/components/NavPublica";
-import { VERSOES_VAZIAS, formatarTamanho, lerVersoes, urlDoDownload, type ItemDownload } from "@/lib/downloads";
+import { VERSOES_VAZIAS, ehInstalador, formatarTamanho,lerVersoes, urlDoDownload, type ItemDownload } from "@/lib/downloads";
 import { formatarData } from "@/lib/format";
 
 export const metadata = {
@@ -100,7 +100,11 @@ export default function DownloadsPage() {
                   <Icon name="download" /> Baixar para Windows
                 </a>
                 <p className="download-nota">
-                  Windows 10 ou 11 (64 bits). É um arquivo só, sem instalação. Se o Windows avisar que
+                  Windows 10 ou 11 (64 bits).{" "}
+                  {ehInstalador(desktop.arquivo)
+                    ? "Abra o arquivo baixado e siga os passos do instalador."
+                    : "É um arquivo só, sem instalação."}{" "}
+                  Se o Windows avisar que
                   protegeu o computador, clique em &ldquo;Mais informações&rdquo; &rsaquo; &ldquo;Executar
                   assim mesmo&rdquo;.
                 </p>

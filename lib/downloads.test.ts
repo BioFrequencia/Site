@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   LIMITE_ARQUIVO_BYTES,
   NOME_APK,
+  ehInstalador,
   enderecoDownloadPermitido,
   escolherAssetApk,
   escolherAssetDesktop,
@@ -63,6 +64,12 @@ test("desktop: prefere o instalador quando a release tem mais de um .exe", () =>
   assert.equal(escolherAssetDesktop(release([asset("BioFrequencia.exe"), asset("BioFrequencia-Setup-1.2.0.exe")]))?.name, "BioFrequencia-Setup-1.2.0.exe");
   assert.equal(escolherAssetDesktop(release([asset("codigo.zip"), asset("BioFrequencia.exe")]))?.name, "BioFrequencia.exe");
   assert.equal(escolherAssetDesktop(release([asset("instalador.msi")])), null);
+});
+
+test("instalador ou programa avulso, pelo nome do .exe (muda o texto do card)", () => {
+  assert.equal(ehInstalador("BioFrequencia-Setup-1.2.0.exe"), true);
+  assert.equal(ehInstalador("Instalador-BioFrequencia.exe"), true);
+  assert.equal(ehInstalador("BioFrequencia.exe"), false);
 });
 
 test("versão: tag numérica, ou o versionCode da release fixa do App", () => {
