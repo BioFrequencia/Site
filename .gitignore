@@ -20,6 +20,10 @@
 # production
 /build
 
+# downloads baixados no build (scripts/baixar-versoes.mjs): binários nunca vão para o Git
+/public/downloads/*
+!/public/downloads/.gitkeep
+
 # misc
 .DS_Store
 *.pem
