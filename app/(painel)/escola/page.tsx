@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icon";
 import { Interruptor } from "@/components/Interruptor";
 import { MostrarMais, useListaParcial } from "@/components/MostrarMais";
 import { useToast } from "@/components/Toast";
+import { Modal } from "@/components/Modal";
 import { ModalAprovacao } from "@/components/ModalAprovacao";
 import { AbaAnoLetivo } from "@/components/AnoLetivo";
 import { AbaEnvioAutomatico } from "@/components/EnvioAutomatico";
@@ -319,16 +320,49 @@ function PainelContato({
   );
 }
 
+type TurmaDaEscola = DadosEscola["turmas"][number];
+
 function AbaTurmas({ dados, podeEditar, aoMudar }: { dados: DadosEscola; podeEditar: boolean; aoMudar: () => void }) {
   const { mostrarToast } = useToast();
-  const listaTurmas = useListaParcial(dados.turmas);
+  // Migração 016: a turma encerrada sai da lista do dia a dia e fica em "Turmas encerradas".
+  const ativas = dados.turmas.filter((turma) => turma.situacao_sala !== "encerrada");
+  const encerradas = dados.turmas.filter((turma) => turma.situacao_sala === "encerrada");
+  const listaTurmas = useListaParcial(ativas);
   const [editando, setEditando] = useState<number | null>(null);
   const [periodo, setPeriodo] = useState("Matutino");
   const [inicio, setInicio] = useState("");
   const [fim, setFim] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [acao, setAcao] = useState<{ tipo: "encerrar" | "excluir"; turma: TurmaDaEscola } | null>(null);
+  const [erroAcao, setErroAcao] = useState<string | null>(null);
+  const [executando, setExecutando] = useState(false);
 
-  const semHorario = dados.turmas.filter((turma) => turma.horario_definido === false).length;
+  const semHorario = ativas.filter((turma) => turma.horario_definido === false).length;
+
+  function pedir(tipo: "encerrar" | "excluir", turma: TurmaDaEscola) {
+    setErroAcao(null);
+    setAcao({ tipo, turma });
+  }
+
+  async function executar() {
+    if (!acao) return;
+    setExecutando(true);
+    const resposta = acao.tipo === "encerrar" ? await Api.encerrarTurma(acao.turma.id_sala) : await Api.excluirTurma(acao.turma.id_sala);
+    setExecutando(false);
+    if (!resposta.sucesso) {
+      setErroAcao(resposta.mensagem);
+      return;
+    }
+    setAcao(null);
+    mostrarToast(resposta.mensagem);
+    aoMudar();
+  }
+
+  async function reabrir(idSala: number) {
+    const resposta = await Api.encerrarTurma(idSala, true);
+    mostrarToast(resposta.mensagem, !resposta.sucesso);
+    if (resposta.sucesso) aoMudar();
+  }
 
   function comecar(idSala: number) {
     const turma = dados.turmas.find((t) => t.id_sala === idSala);
@@ -393,10 +427,10 @@ function AbaTurmas({ dados, podeEditar, aoMudar }: { dados: DadosEscola; podeEdi
           </span>
         </div>
       )}
-      {dados.turmas.length === 0 ? (
+      {ativas.length === 0 ? (
         <div className="empty-state">
           <Icon name="users" />
-          <p>Nenhuma turma cadastrada. Cadastre em Turmas e alunos.</p>
+          <p>Nenhuma turma ativa. Cadastre em Turmas e alunos.</p>
         </div>
       ) : (
         <table className="data-table tabela-cartoes">
@@ -473,10 +507,21 @@ function AbaTurmas({ dados, podeEditar, aoMudar }: { dados: DadosEscola; podeEdi
                   </td>
                   <td data-label="Alunos" className="num">{turma.total_alunos}</td>
                   {podeEditar && (
-                    <td className="celula-acoes" style={{ textAlign: "right" }}>
+                    <td className="celula-acoes acoes-turma">
                       <button type="button" className="btn btn-sm" onClick={() => comecar(turma.id_sala)}>
                         {turma.horario_definido === false ? "Definir horário" : "Mudar horário"}
                       </button>
+                      {/* Sem alunos ativos: a turma que não vai mais ser usada é encerrada (a criada por engano, excluída). */}
+                      {turma.total_alunos === 0 && (
+                        <>
+                          <button type="button" className="btn btn-sm" onClick={() => pedir("encerrar", turma)}>
+                            Encerrar
+                          </button>
+                          <button type="button" className="btn btn-sm btn-danger" onClick={() => pedir("excluir", turma)}>
+                            Excluir
+                          </button>
+                        </>
+                      )}
                     </td>
                   )}
                 </tr>
@@ -486,6 +531,75 @@ function AbaTurmas({ dados, podeEditar, aoMudar }: { dados: DadosEscola; podeEdi
         </table>
       )}
       <MostrarMais lista={listaTurmas} nome="turmas" />
+
+      {encerradas.length > 0 && (
+        <div className="turmas-encerradas">
+          <h3>Turmas encerradas ({encerradas.length})</h3>
+          <p className="results-caption">Saíram das listas do dia a dia; o histórico delas continua guardado.</p>
+          <ul>
+            {encerradas.map((turma) => (
+              <li key={turma.id_sala}>
+                <span>
+                  <b>{turma.nome_sala}</b>
+                  <span className="panel-meta">
+                    {" "}
+                    · {turma.periodo_sala}
+                    {turma.encerrada_em ? ` · encerrada em ${formatarData(turma.encerrada_em)}` : ""}
+                  </span>
+                </span>
+                {podeEditar && (
+                  <button type="button" className="btn btn-sm" onClick={() => reabrir(turma.id_sala)}>
+                    <Icon name="refresh" /> Reabrir
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <Modal
+        titulo={acao ? `${acao.tipo === "encerrar" ? "Encerrar" : "Excluir"} a turma ${acao.turma.nome_sala}?` : ""}
+        aberto={acao !== null}
+        onFechar={() => setAcao(null)}
+      >
+        {acao?.tipo === "encerrar" ? (
+          <p>
+            A turma sai das listas do dia a dia (cadastro de alunos, filtros e fim do ano). O histórico dela continua guardado, e dá
+            para reabrir quando precisar.
+          </p>
+        ) : (
+          <p>
+            Use só para uma turma criada <b>por engano</b>: ela some do sistema. A turma que já teve alunos ou registros não pode ser
+            excluída - encerre-a.
+          </p>
+        )}
+        {erroAcao && (
+          <p className="field-error show" role="alert">
+            {erroAcao}
+          </p>
+        )}
+        <div className="modal-actions">
+          <button type="button" className="btn" onClick={() => setAcao(null)} disabled={executando}>
+            Voltar
+          </button>
+          {acao?.tipo === "excluir" && erroAcao ? (
+            <button type="button" className="btn btn-primary" onClick={() => setAcao({ tipo: "encerrar", turma: acao.turma })}>
+              Encerrar a turma
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={acao?.tipo === "excluir" ? "btn btn-danger" : "btn btn-primary"}
+              onClick={executar}
+              disabled={executando}
+              aria-busy={executando}
+            >
+              {executando ? "Aguarde…" : acao?.tipo === "excluir" ? "Excluir" : "Encerrar"}
+            </button>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }
