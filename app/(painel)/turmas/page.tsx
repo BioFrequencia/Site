@@ -13,18 +13,17 @@ import { MostrarMais, useListaParcial } from "@/components/MostrarMais";
 import { useToast } from "@/components/Toast";
 import { classeBadgeStatus, formatarPercentual, plural } from "@/lib/format";
 import { barraPontualidade } from "@/lib/graficos";
-import { GENEROS_ALUNO, PERIODOS_SALA, STATUS_ALUNO, type AlunoFiltro, type Dashboard, type Sala } from "@/lib/types";
+import { GENEROS_ALUNO, PERIODOS_COM_HORARIO, STATUS_ALUNO, type AlunoFiltro, type Dashboard, type Sala } from "@/lib/types";
 
 /** Quantas turmas a coluna da esquerda mostra de cada vez. */
 const TURMAS_POR_VEZ = 12;
 
-/** Horário padrão de cada período - o mesmo de helpers/calendario.php na API. */
+/** Horário de costume de cada período (o mesmo de helpers/calendario.php na API): só sugere, a turma grava o dela. */
 const HORARIO_PADRAO: Record<string, { inicio: string; fim: string }> = {
   Matutino: { inicio: "07:00", fim: "12:20" },
   Vespertino: { inicio: "13:00", fim: "18:20" },
   Noturno: { inicio: "19:00", fim: "23:00" },
   Integral: { inicio: "07:00", fim: "16:00" },
-  Indefinido: { inicio: "07:00", fim: "23:00" },
 };
 
 export default function TurmasPage() {
@@ -72,6 +71,9 @@ export default function TurmasPage() {
     ? turmasResumo.filter((turma) => turma.nome_sala.toLocaleLowerCase("pt-BR").includes(termoTurma))
     : turmasResumo;
   const listaTurmas = useListaParcial(turmasFiltradas, termoTurma, TURMAS_POR_VEZ);
+
+  // Turmas antigas, de antes do horário obrigatório: aceitam registro o dia todo.
+  const semHorario = salas.filter((sala) => sala.horario_definido === false);
 
   const idSalaSelecionada = turmaSelecionada
     ? salas.find((s) => s.nome_sala === turmaSelecionada)?.id_sala ?? null
@@ -130,6 +132,28 @@ export default function TurmasPage() {
         </div>
       )}
 
+      {semHorario.length > 0 && (
+        <div className="aviso-dia" role="status">
+          <Icon name="alert" />
+          <span>
+            {semHorario.length === 1 ? (
+              <>
+                A turma <b>{semHorario[0].nome_sala}</b> não tem horário definido e aceita
+              </>
+            ) : (
+              <>
+                <b>{semHorario.length} turmas</b> não têm horário definido e aceitam
+              </>
+            )}{" "}
+            entrada atrasada e saída antecipada das 07:00 às 23:00. A gestão define o período e o horário em{" "}
+            <Link href="/escola?aba=turmas" className="link-forte">
+              Escola &gt; Turmas e horários
+            </Link>
+            .
+          </span>
+        </div>
+      )}
+
       <div className="turmas-grid">
         <div className="panel">
           <div className="panel-head">
@@ -179,7 +203,9 @@ export default function TurmasPage() {
                 <div className="ts-info">
                   <div className="ts-count">
                     {plural(turma.total_alunos, "aluno", "alunos")}
-                    {sala?.horario && ` · ${sala.horario.inicio}–${sala.horario.fim}`}
+                    {sala?.horario_definido === false
+                      ? " · sem horário definido"
+                      : sala?.horario && ` · ${sala.horario.inicio}–${sala.horario.fim}`}
                   </div>
                   <div className="ts-bar-track">
                     <div className={`ts-bar-fill turma-bar-fill--${barra.classe}`} style={{ width: `${barra.largura}%` }} />
@@ -324,9 +350,10 @@ export default function TurmasPage() {
 }
 
 /**
- * Cada coordenação cadastra as próprias turmas. O horário decide o que é
- * entrada atrasada e saída antecipada; sem mexer, vale o padrão do
- * período (a gestão ajusta depois em Escola > Turmas e horários).
+ * Cada coordenação cadastra as próprias turmas. Período e horário são
+ * obrigatórios: o horário decide o que é entrada atrasada e saída
+ * antecipada. O período sugere o horário de costume, que dá para ajustar
+ * (a gestão muda depois em Escola > Turmas e horários).
  */
 function ModalNovaTurma({
   aberto,
@@ -356,8 +383,11 @@ function ModalNovaTurma({
 
   function trocarPeriodo(novo: string) {
     setPeriodo(novo);
-    setInicio(HORARIO_PADRAO[novo]?.inicio ?? "07:00");
-    setFim(HORARIO_PADRAO[novo]?.fim ?? "23:00");
+    const padrao = HORARIO_PADRAO[novo];
+    if (padrao) {
+      setInicio(padrao.inicio);
+      setFim(padrao.fim);
+    }
   }
 
   async function aoEnviar(evento: FormEvent) {
@@ -366,14 +396,16 @@ function ModalNovaTurma({
       setErro("Informe o nome da turma.");
       return;
     }
+    if (!inicio || !fim) {
+      setErro("Informe o início e o fim da aula.");
+      return;
+    }
     if (fim <= inicio) {
       setErro("O fim da aula precisa ser depois do início.");
       return;
     }
     setEnviando(true);
-    const padrao = HORARIO_PADRAO[periodo];
-    const horarioProprio = !padrao || padrao.inicio !== inicio || padrao.fim !== fim ? { inicio, fim } : undefined;
-    const resposta = await Api.cadastrarTurma(nome.trim(), periodo, horarioProprio);
+    const resposta = await Api.cadastrarTurma(nome.trim(), periodo, { inicio, fim });
     setEnviando(false);
     if (!resposta.sucesso || !resposta.dados) {
       setErro(resposta.mensagem);
@@ -392,7 +424,7 @@ function ModalNovaTurma({
         <div className="modal-field">
           <label htmlFor="periodoTurma">Período</label>
           <select id="periodoTurma" value={periodo} onChange={(e) => trocarPeriodo(e.target.value)}>
-            {PERIODOS_SALA.map((p) => (
+            {PERIODOS_COM_HORARIO.map((p) => (
               <option key={p} value={p}>
                 {p}
               </option>

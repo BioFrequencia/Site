@@ -371,11 +371,13 @@ export const Api = {
   // Alunos / turmas
   listarSalas: () => post<Sala[]>("user/listarSalas.php", {}),
   /** Sem horário, vale o padrão do período. */
-  cadastrarTurma: (nomeSala: string, periodoSala: string, horario?: { inicio: string; fim: string }) =>
+  /** Período e horário são obrigatórios: turma sem horário aceitava registro a qualquer hora. */
+  cadastrarTurma: (nomeSala: string, periodoSala: string, horario: { inicio: string; fim: string }) =>
     post<Sala>("user/addSala.php", {
       nome_sala: nomeSala,
       periodo_sala: periodoSala,
-      ...(horario ? { horario_inicio: horario.inicio, horario_fim: horario.fim } : {}),
+      horario_inicio: horario.inicio,
+      horario_fim: horario.fim,
     }),
   filtrarAlunos: (
     busca: string | null,
@@ -659,7 +661,7 @@ export const Api = {
   salvarContatoEscola: (email: string, telefone: string) =>
     post<ContatoEscola>("escola/salvarContato.php", { email_contato: email, telefone_contato: telefone }),
   /** horário null volta ao padrão do período. */
-  salvarTurma: (idSala: number, mudancas: { nome_sala?: string; periodo_sala?: string; horario_inicio?: string | null; horario_fim?: string | null }) =>
+  salvarTurma: (idSala: number, mudancas: { nome_sala?: string; periodo_sala?: string; horario_inicio?: string; horario_fim?: string }) =>
     post<Sala>("escola/salvarTurma.php", { id_sala: idSala, ...mudancas }),
   adicionarCalendario: (dataInicio: string, dataFim: string, tipo: TipoCalendario, descricao: string) =>
     post<ItemCalendario>("escola/adicionarCalendario.php", { data_inicio: dataInicio, data_fim: dataFim, tipo, descricao }),

@@ -13,7 +13,7 @@ import { ModalAprovacao } from "@/components/ModalAprovacao";
 import { AbaAnoLetivo } from "@/components/AnoLetivo";
 import { formatarData, formatarDataHora, iniciais } from "@/lib/format";
 import {
-  PERIODOS_SALA,
+  PERIODOS_COM_HORARIO,
   ROTULOS_CARGO,
   ROTULOS_RESUMO,
   ROTULOS_PAPEL,
@@ -325,28 +325,35 @@ function AbaTurmas({ dados, podeEditar, aoMudar }: { dados: DadosEscola; podeEdi
   const [fim, setFim] = useState("");
   const [salvando, setSalvando] = useState(false);
 
+  const semHorario = dados.turmas.filter((turma) => turma.horario_definido === false).length;
+
   function comecar(idSala: number) {
     const turma = dados.turmas.find((t) => t.id_sala === idSala);
     if (!turma) return;
+    // Turma antiga ("Indefinido", sem horário): começa em branco, para a gestão escolher.
+    const periodoValido = (PERIODOS_COM_HORARIO as readonly string[]).includes(turma.periodo_sala);
+    const definido = turma.horario_definido !== false;
     setEditando(idSala);
-    setPeriodo(turma.periodo_sala);
-    setInicio(turma.horario.inicio);
-    setFim(turma.horario.fim);
+    setPeriodo(periodoValido ? turma.periodo_sala : "");
+    setInicio(definido ? turma.horario.inicio : "");
+    setFim(definido ? turma.horario.fim : "");
   }
 
   async function salvar(idSala: number) {
+    if (!periodo) {
+      mostrarToast("Escolha o período da turma.", true);
+      return;
+    }
+    if (!inicio || !fim) {
+      mostrarToast("Informe o início e o fim da aula.", true);
+      return;
+    }
     if (fim <= inicio) {
       mostrarToast("O fim da aula precisa ser depois do início.", true);
       return;
     }
-    const padrao = dados.horario_padrao[periodo];
-    const igualAoPadrao = padrao && padrao.inicio === inicio && padrao.fim === fim;
     setSalvando(true);
-    const resposta = await Api.salvarTurma(idSala, {
-      periodo_sala: periodo,
-      horario_inicio: igualAoPadrao ? null : inicio,
-      horario_fim: igualAoPadrao ? null : fim,
-    });
+    const resposta = await Api.salvarTurma(idSala, { periodo_sala: periodo, horario_inicio: inicio, horario_fim: fim });
     setSalvando(false);
     if (!resposta.sucesso) {
       mostrarToast(resposta.mensagem, true);
@@ -367,6 +374,22 @@ function AbaTurmas({ dados, podeEditar, aoMudar }: { dados: DadosEscola; podeEdi
         Entrada depois do início da aula mais a tolerância é <b>entrada atrasada</b>; saída antes do fim é <b>saída antecipada</b>.
         Fora desse horário, nada é registrado - por exemplo, um aluno da manhã não recebe entrada atrasada à tarde.
       </p>
+      {semHorario > 0 && (
+        <div className="aviso-dia" role="status">
+          <Icon name="alert" />
+          <span>
+            {semHorario === 1 ? "1 turma antiga não tem horário definido e aceita" : `${semHorario} turmas antigas não têm horário definido e aceitam`}{" "}
+            entrada atrasada e saída antecipada das 07:00 às 23:00.{" "}
+            {podeEditar ? (
+              <>
+                Use <b>Definir horário</b> na turma.
+              </>
+            ) : (
+              "Peça à gestão da escola para definir o período e o horário."
+            )}
+          </span>
+        </div>
+      )}
       {dados.turmas.length === 0 ? (
         <div className="empty-state">
           <Icon name="users" />
@@ -392,6 +415,7 @@ function AbaTurmas({ dados, podeEditar, aoMudar }: { dados: DadosEscola; podeEdi
                     <select
                       className="filter-select"
                       value={periodo}
+                      aria-label="Período"
                       onChange={(e) => {
                         setPeriodo(e.target.value);
                         const padrao = dados.horario_padrao[e.target.value];
@@ -401,7 +425,12 @@ function AbaTurmas({ dados, podeEditar, aoMudar }: { dados: DadosEscola; podeEdi
                         }
                       }}
                     >
-                      {PERIODOS_SALA.map((p) => (
+                      {periodo === "" && (
+                        <option value="" disabled>
+                          Escolha
+                        </option>
+                      )}
+                      {PERIODOS_COM_HORARIO.map((p) => (
                         <option key={p} value={p}>
                           {p}
                         </option>
@@ -430,14 +459,20 @@ function AbaTurmas({ dados, podeEditar, aoMudar }: { dados: DadosEscola; podeEdi
                   <td className="celula-titulo">{turma.nome_sala}</td>
                   <td data-label="Período">{turma.periodo_sala}</td>
                   <td data-label="Horário">
-                    {turma.horario.inicio} às {turma.horario.fim}
-                    {!turma.horario_inicio && <span className="panel-meta"> (padrão do período)</span>}
+                    {turma.horario_definido === false ? (
+                      <span className="badge badge--atencao">Sem horário definido</span>
+                    ) : (
+                      <>
+                        {turma.horario.inicio} às {turma.horario.fim}
+                        {!turma.horario_inicio && <span className="panel-meta"> (padrão do período)</span>}
+                      </>
+                    )}
                   </td>
                   <td data-label="Alunos" className="num">{turma.total_alunos}</td>
                   {podeEditar && (
                     <td className="celula-acoes" style={{ textAlign: "right" }}>
                       <button type="button" className="btn btn-sm" onClick={() => comecar(turma.id_sala)}>
-                        Mudar horário
+                        {turma.horario_definido === false ? "Definir horário" : "Mudar horário"}
                       </button>
                     </td>
                   )}
