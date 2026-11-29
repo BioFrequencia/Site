@@ -27,9 +27,8 @@ Consome a `BioFrequenciaApi` (a mesma do app). A tela **Como funciona**
 
 A variável é embutida no JavaScript durante o build: depois de mudá-la na
 Vercel, faça um novo deploy. A API precisa liberar a origem do site em
-`CORS_ORIGENS` (no Render). Outras variáveis: `NEXT_PUBLIC_APK_URL`
-(opcional, link do APK na página de downloads) e `NEXT_PUBLIC_DESKTOP_URL`
-(opcional, link do `.exe` do software desktop).
+`CORS_ORIGENS` (no Render). As variáveis dos arquivos da página de
+downloads estão na seção [Downloads](#downloads-downloads).
 
 A API gratuita do Render "dorme" sem uso; o login dispara um aquecimento
 ao abrir e espera até 70 s antes de desistir.
@@ -89,20 +88,65 @@ Expo neste ambiente).
 
 ## Downloads (`/downloads`)
 
-Página pública (sem login). O botão "Baixar APK" aponta para
-`NEXT_PUBLIC_APK_URL` ou, sem ela, para a release fixa
-`app-mais-recente` que o workflow do repositório **App** republica a cada
-push na master (`biofrequencia.apk`). Esse link só abre para quem não
-está logado no GitHub da equipe se o repositório App for **público**;
-senão, publique o APK em outro lugar e defina `NEXT_PUBLIC_APK_URL`.
+Página pública (sem login). O APK do app e o `.exe` do software desktop
+são servidos **pelo próprio site** (`/downloads/<arquivo>`): nenhum botão
+leva a escola para o GitHub.
 
-O software desktop só ganha o botão "Baixar para Windows" com
-`NEXT_PUBLIC_DESKTOP_URL` definida; sem ela, o card diz "Em breve" (nunca
-um link quebrado). O workflow do repositório **SoftwareDesktop** publica o
-`BioFrequencia.exe` numa Release a cada tag `v*`; com esse repositório
-público, use
-`https://github.com/BioFrequencia/SoftwareDesktop/releases/latest/download/BioFrequencia.exe`
-(o mesmo endereço fica em `DESKTOP_URL_RELEASES`, em `lib/config.ts`).
+**Como os arquivos chegam ao site.** O `npm run build` roda antes o
+`prebuild` (`scripts/baixar-versoes.mjs`) — por isso o Build Command da
+Vercel deve continuar o padrão (`npm run build`), não `next build` direto.
+O script:
+
+1. apaga o que houver em `public/downloads/` (menos o `.gitkeep`);
+2. baixa o APK da release fixa `app-mais-recente` do repositório
+   **BioFrequencia/App** (`biofrequencia.apk`, republicada pelo workflow
+   do App a cada push na master). A versão e a data vêm da API do GitHub;
+   se a API não responder (o limite sem token é de 60 consultas por hora
+   por IP, dividido com outros builds), baixa pelo endereço fixo da
+   release, sem a versão;
+3. baixa o `.exe` do desktop: de `DESKTOP_DOWNLOAD_URL`, se definida;
+   senão, da última Release de `DESKTOP_RELEASE_REPO` (prefere um
+   instalador, "setup"/"instalador" no nome, se houver mais de um `.exe`);
+4. grava `public/downloads/versoes.json`, lido pela página no build:
+
+   ```json
+   {
+     "app": { "arquivo": "biofrequencia.apk", "tamanho": 62247452, "versao": "build 87",
+              "publicado_em": "2026-11-24T20:36:54Z", "sha256": "df9d80…" },
+     "desktop": null,
+     "gerado_em": "2026-11-29T16:20:26.062Z"
+   }
+   ```
+
+**O build nunca falha por causa disso.** Sem rede, 404, repositório
+privado sem token ou arquivo acima de **100 MB** (limite de arquivo
+estático do plano Hobby da Vercel; 1 GB no Pro), o item fica `null`, sai
+um `[downloads] AVISO: ...` no log do build e o card mostra "Em breve",
+sem link. Os binários estão no `.gitignore` e nunca vão para o Git.
+
+| Variável (Vercel: Settings → Environment Variables) | Para quê |
+|---|---|
+| `DESKTOP_DOWNLOAD_URL` | Opcional. Endereço direto do `.exe` do desktop; tem prioridade sobre as Releases. O token **não** é enviado para ele. |
+| `DESKTOP_RELEASE_REPO` | Opcional. Repositório `dono/nome` com as Releases do desktop. Padrão: `BioFrequencia/SoftwareDesktop`. |
+| `GITHUB_TOKEN_DOWNLOADS` | Necessário enquanto o SoftwareDesktop for **privado**. Token só de leitura (fine-grained, *Contents: Read-only* no repositório do desktop). Também evita o limite de consultas da API. |
+
+O `GITHUB_TOKEN_DOWNLOADS` precisa ser criado e cadastrado **na Vercel
+pelo dono do repositório** (Production e Preview, marcado como
+*Sensitive*). Ele só é usado durante o build, só vai para `api.github.com`
+e nunca aparece no site, no `versoes.json` nem no log. Depois de mudar
+qualquer uma dessas variáveis, faça um novo deploy: os arquivos só são
+atualizados no build.
+
+Os arquivos saem com `Content-Type` do APK/`.exe`, `Content-Disposition:
+attachment` e `Cache-Control: public, max-age=0, must-revalidate`
+(`next.config.ts`): o nome não muda entre versões, então o navegador
+confere a cada download, e a CDN da Vercel guarda o arquivo até o próximo
+deploy. Cada download conta na transferência de dados do plano da Vercel
+(o APK tem cerca de 60 MB).
+
+Para testar localmente, `npm run build` (ou só
+`node scripts/baixar-versoes.mjs`) preenche `public/downloads/`; sem ele,
+`npm run dev` mostra os dois cards como "Em breve".
 
 Para quem está logado, a barra mostra "Voltar ao painel" (a página é
 aberta também pelo menu do painel).
@@ -176,13 +220,17 @@ lib/
   graficos.ts                  rodapé do gráfico (média por dia de aula) e barras das turmas
   avisos.ts                    o que os avisos aos responsáveis fizeram depois de um registro
   movimento.ts                 "reduzir movimento" do sistema e a contagem animada
-  config.ts                    endereço da API e do APK (testado em config.test.ts)
+  config.ts                    endereço da API (testado em config.test.ts)
+  downloads.ts                 arquivos da página de downloads: versoes.json, tamanho,
+                                escolha do asset da release (testado em downloads.test.ts)
   api.ts                       cliente HTTP (mesmo contrato do clsApiService.cs)
   auth.tsx                     AuthContext (sessão em localStorage, confere o "exp")
   sessao.ts                    leitura da validade do token
   types.ts                     tipos espelhando as respostas da API
   format.ts                    datas no fuso da escola, CPF/telefone, badges, CSV
 public/sons/                   daylight, bloom e shrug (React Bits, licença MIT)
+public/downloads/              APK e .exe baixados no build (fora do Git)
+scripts/baixar-versoes.mjs     o "prebuild" que preenche public/downloads/
 ```
 
 ### Sons e preferências
