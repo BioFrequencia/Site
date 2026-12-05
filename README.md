@@ -254,6 +254,10 @@ lib/
                                 (testado em contato.test.ts)
   downloads.ts                 arquivos da página de downloads: versoes.json, tamanho,
                                 escolha do asset da release (testado em downloads.test.ts)
+  anoLetivo.ts                 fim do ano: destinos na ordem das séries (a mesma regra da API:
+                                quem passou vai para a série seguinte, quem repetiu fica na
+                                mesma série, só conclui a última), resumo e pedido
+                                (testado em anoLetivo.test.ts)
   api.ts                       cliente HTTP (mesmo contrato do clsApiService.cs)
   auth.tsx                     AuthContext (sessão em localStorage, confere o "exp")
   sessao.ts                    leitura da validade do token
