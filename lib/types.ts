@@ -825,7 +825,7 @@ export interface ResultadoAnoLetivo {
 export interface PedidoEncerramento {
   ano_novo?: number;
   turmas: { id_sala: number; destino: DestinoAnoLetivo }[];
-  /** resultado "reprovado": repetiu o ano (fica na turma, ou vai para a escolhida). */
+  /** resultado "reprovado": repetiu o ano (fica na turma, ou vai para outra turma da mesma série). */
   excecoes: { id_aluno: number; destino: DestinoAnoLetivo; resultado?: "aprovado" | "reprovado" }[];
   /** Encerra as turmas que tinham alunos e ficaram sem nenhum (a da série inicial costuma receber alunos novos). */
   encerrar_turmas_vazias?: boolean;
