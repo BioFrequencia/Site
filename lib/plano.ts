@@ -7,6 +7,9 @@ import { formatarData, hojeNaEscola } from "./format.ts";
 import type {
   AjusteDeAssinatura,
   AssinaturaNecessaria,
+  CicloAssinatura,
+  LimiteDeContas,
+  OpcaoDePlano,
   MotivoAcesso,
   PedidoDeAssinatura,
   PlanoDaConta,
@@ -21,23 +24,50 @@ export const TELA_DO_PLANO = "/escola?aba=plano";
 /** O texto da tela de bloqueio para quem não é da gestão. */
 export const TEXTO_BLOQUEIO_EQUIPE = "A assinatura da escola está pendente. Peça à gestão para regularizar.";
 
-/** O que cada plano inclui, para mostrar lado a lado. */
+/** O que cada plano inclui, se a API ainda não manda os textos (planos[].textos). */
 export const RECURSOS_DOS_PLANOS: Record<PlanoEscola, string[]> = {
   basico: [
-    "Registro de entradas atrasadas e saídas antecipadas",
-    "Presença por biometria no tablet da entrada",
-    "Alertas de quem precisa de atenção",
-    "Relatórios, importação por planilha e equipe",
-    "Avisos às famílias prontos: a escola manda com um clique, pelo WhatsApp ou pelo e-mail dela",
+    "Sistema completo pelo site e pelo tablet",
+    "Avisos às famílias enviados pela equipe com um clique",
+    "Até 5 contas na equipe",
   ],
   pro: [
     "Tudo do Básico",
-    "Avisos às famílias enviados sozinhos, por e-mail e WhatsApp",
-    "Aviso a cada registro e quando o aluno passa do limite",
-    "Resumo semanal ou mensal enviado às famílias",
-    "Opcional: enviar pelo e-mail e pelo número da própria escola",
+    "Envio automático de e-mail e WhatsApp às famílias: cada registro, alertas e resumo semanal ou mensal",
+    "Software desktop para Windows",
+    "Até 15 contas na equipe",
+    "Assistente com IA (em breve)",
   ],
 };
+
+/** Preços se a API ainda não manda os do ciclo. */
+const PRECOS_PADRAO: Record<PlanoEscola, Record<CicloAssinatura, number>> = {
+  basico: { mensal: 300, anual: 3000 },
+  pro: { mensal: 450, anual: 4500 },
+};
+
+export const NOMES_DOS_CICLOS: Record<CicloAssinatura, string> = { mensal: "Mensal", anual: "Anual" };
+export const SUFIXOS_DOS_CICLOS: Record<CicloAssinatura, string> = { mensal: "/mês", anual: "/ano" };
+/** O nome da cobrança de cada ciclo ("a mensalidade", "a anuidade"). */
+export const COBRANCAS_DOS_CICLOS: Record<CicloAssinatura, string> = { mensal: "mensalidade", anual: "anuidade" };
+
+/** O preço do plano no ciclo, pela lista da API (com o padrão se faltar). */
+export function precoDoPlano(planos: OpcaoDePlano[], plano: PlanoEscola, ciclo: CicloAssinatura): number {
+  const opcao = planos.find((p) => p.plano === plano);
+  const preco = ciclo === "anual" ? opcao?.preco_anual : (opcao?.preco_mensal ?? opcao?.preco);
+  return preco ?? PRECOS_PADRAO[plano][ciclo];
+}
+
+/** Quanto o anual economiza em relação a 12 mensalidades (0 se não economiza). */
+export function economiaDoAnual(planos: OpcaoDePlano[], plano: PlanoEscola): number {
+  return Math.max(0, precoDoPlano(planos, plano, "mensal") * 12 - precoDoPlano(planos, plano, "anual"));
+}
+
+/** Os textos do plano, pela lista da API (com o padrão se faltar). */
+export function textosDoPlano(planos: OpcaoDePlano[], plano: PlanoEscola): string[] {
+  const textos = planos.find((p) => p.plano === plano)?.textos;
+  return textos && textos.length > 0 ? textos : RECURSOS_DOS_PLANOS[plano];
+}
 
 export const NOMES_DOS_PLANOS: Record<PlanoEscola, string> = { basico: "Básico", pro: "Pro" };
 
@@ -115,6 +145,19 @@ export function ehRecursoDoPro(resposta: { status?: number; dados?: unknown } | 
   return resposta?.status === 403 && dados?.codigo === "recurso_do_plano_pro";
 }
 
+/** Os dados do 409 "limite_de_contas" (equipe no limite do plano), ou null. */
+export function limiteDeContas(resposta: { status?: number; dados?: unknown } | null | undefined): LimiteDeContas | null {
+  const dados = resposta?.dados as Partial<LimiteDeContas> | null | undefined;
+  if (dados?.codigo !== "limite_de_contas" || typeof dados.limite !== "number" || typeof dados.em_uso !== "number") return null;
+  return dados as LimiteDeContas;
+}
+
+/** "3 de 5 contas em uso" na Equipe; null: sem limite (cobrança desligada ou API antiga). */
+export function textoDoUsoDaEquipe(emUso: number, limite: number | null | undefined): string | null {
+  if (typeof limite !== "number") return null;
+  return `${emUso} de ${limite} contas ativas em uso no plano`;
+}
+
 /**
  * O plano depois de um 403 "assinatura_necessaria": bloqueado já, sem
  * esperar o perfil ser lido de novo (que confirma o resto).
@@ -166,6 +209,9 @@ export function planoDaSituacao(situacao: SituacaoDoPlano): PlanoDaConta {
     carencia_ate: situacao.carencia_ate,
     link_pagamento: situacao.link_pagamento,
     pode_gerenciar: situacao.pode_gerenciar,
+    ciclo: situacao.ciclo ?? null,
+    software_desktop: situacao.recursos.software_desktop ?? situacao.plano_efetivo === "pro",
+    limite_contas: situacao.limite_contas ?? null,
   };
 }
 
@@ -243,25 +289,32 @@ export function temAssinaturaViva(situacao: SituacaoAssinatura): boolean {
 }
 
 /** A frase do plano atual na tela do plano. */
-export function descricaoDaSituacao(s: Pick<SituacaoDoPlano, "cobranca_ativa" | "situacao" | "plano" | "plano_efetivo" | "plano_pendente" | "pago_ate" | "vencimento">): string {
+export function descricaoDaSituacao(
+  s: Pick<SituacaoDoPlano, "cobranca_ativa" | "situacao" | "plano" | "plano_efetivo" | "plano_pendente" | "pago_ate" | "vencimento" | "ciclo">
+): string {
   if (!s.cobranca_ativa) {
     return "A cobrança ainda não foi ligada: a escola usa tudo, inclusive o envio automático, e não há nada a pagar por enquanto.";
   }
-  const nome = NOMES_DOS_PLANOS[s.plano ?? s.plano_efetivo];
-  const pendente = s.plano_pendente
-    ? s.plano_pendente === "pro"
-      ? " A troca para o Pro vale quando a mensalidade com o valor novo for paga."
-      : ` A troca para o Básico vale${s.pago_ate ? ` depois de ${formatarData(s.pago_ate)}` : " no fim do período pago"}.`
-    : "";
+  const anual = s.ciclo === "anual";
+  const cobranca = anual ? "anuidade" : "mensalidade";
+  const nome = NOMES_DOS_PLANOS[s.plano ?? s.plano_efetivo] + (anual ? " anual" : "");
+  const destino = s.plano_pendente ? NOMES_DOS_PLANOS[s.plano_pendente] : "";
+  const pendente = !s.plano_pendente
+    ? ""
+    : anual
+      ? ` A troca para o ${destino} vale na renovação${s.pago_ate ? ` (depois de ${formatarData(s.pago_ate)})` : ""}, quando a anuidade com o valor novo for paga.`
+      : s.plano_pendente === "pro"
+        ? " A troca para o Pro vale quando a mensalidade com o valor novo for paga."
+        : ` A troca para o Básico vale${s.pago_ate ? ` depois de ${formatarData(s.pago_ate)}` : " no fim do período pago"}.`;
   switch (s.situacao) {
     case "cortesia":
       return "A escola tem o plano Pro como cortesia: não há nada a pagar.";
     case "aguardando_pagamento":
-      return `Plano ${nome}, esperando o pagamento da primeira mensalidade${s.vencimento ? ` (vence em ${formatarData(s.vencimento)})` : ""}.${pendente}`;
+      return `Plano ${nome}, esperando o pagamento da primeira ${cobranca}${s.vencimento ? ` (vence em ${formatarData(s.vencimento)})` : ""}.${pendente}`;
     case "ativa":
       return `Plano ${nome}, em dia${s.pago_ate ? `: pago até ${formatarData(s.pago_ate)}` : ""}.${pendente}`;
     case "em_atraso":
-      return `Plano ${nome}, com a mensalidade em atraso.${pendente}`;
+      return `Plano ${nome}, com a ${cobranca} em atraso.${pendente}`;
     case "cancelada":
       return `A assinatura do plano ${nome} foi cancelada${s.pago_ate ? `; o período pago vai até ${formatarData(s.pago_ate)}` : ""}.`;
   }

@@ -6,16 +6,22 @@ import {
   descricaoDaSituacao,
   destinoDoAcesso,
   diasAte,
+  economiaDoAnual,
   ehAssinaturaNecessaria,
   ehRecursoDoPro,
   erroDoPedido,
   escolaBloqueada,
   formatarPreco,
+  limiteDeContas,
   planoBloqueado,
   planoDaSituacao,
+  precoDoPlano,
+  RECURSOS_DOS_PLANOS,
   temAssinaturaViva,
+  textoDoUsoDaEquipe,
+  textosDoPlano,
 } from "./plano.ts";
-import type { PlanoDaConta, SituacaoDoPlano } from "./types.ts";
+import type { OpcaoDePlano, PlanoDaConta, SituacaoDoPlano } from "./types.ts";
 
 const HOJE = "2026-12-07";
 
@@ -100,7 +106,9 @@ test("a situação completa vira o resumo do perfil", () => {
     ...plano({ plano_efetivo: "pro" }),
     plano: "pro",
     plano_pendente: null,
-    recursos: { envio_automatico: true },
+    ciclo: "anual",
+    limite_contas: 15,
+    recursos: { envio_automatico: true, software_desktop: true },
     motivo_envio_manual: null,
     vencimento: null,
     pago_ate: "2027-01-07",
@@ -111,6 +119,9 @@ test("a situação completa vira o resumo do perfil", () => {
   const resumo = planoDaSituacao(situacao);
   assert.equal(resumo.envio_automatico, true);
   assert.equal(resumo.plano_efetivo, "pro");
+  assert.equal(resumo.ciclo, "anual");
+  assert.equal(resumo.software_desktop, true);
+  assert.equal(resumo.limite_contas, 15);
   assert.equal("planos" in resumo, false);
 });
 
@@ -196,10 +207,49 @@ test("a frase do plano atual diz a situação e a troca pendente", () => {
   );
   assert.match(descricaoDaSituacao({ ...base, plano: "basico", situacao: "aguardando_pagamento", vencimento: "2026-12-10" }), /Básico.*10\/12\/2026/);
   assert.match(descricaoDaSituacao({ ...base, plano: null, plano_efetivo: "basico", situacao: "sem_assinatura" }), /ainda não escolheu/);
+  assert.match(
+    descricaoDaSituacao({ ...base, ciclo: "anual", plano: "basico", situacao: "ativa", pago_ate: "2027-12-07", plano_pendente: "pro" }),
+    /Plano Básico anual.*troca para o Pro vale na renovação \(depois de 07\/12\/2027\)/
+  );
+  assert.match(descricaoDaSituacao({ ...base, ciclo: "anual", situacao: "em_atraso" }), /anuidade em atraso/);
+});
+
+const PLANOS_DA_API: OpcaoDePlano[] = [
+  { plano: "basico", nome: "Básico", preco: 300, preco_texto: "R$ 300,00/mês", preco_mensal: 300, preco_anual: 3000, limite_contas: 5,
+    textos: ["Sistema completo pelo site e pelo tablet"], descricao: "", recursos: { envio_automatico: false, software_desktop: false } },
+  { plano: "pro", nome: "Pro", preco: 450, preco_texto: "R$ 450,00/mês", preco_mensal: 450, preco_anual: 4500, limite_contas: 15,
+    textos: ["Tudo do Básico", "Assistente com IA (em breve)"], descricao: "", recursos: { envio_automatico: true, software_desktop: true } },
+];
+
+test("preços por ciclo vêm da API, com o padrão novo se ela não mandar", () => {
+  assert.equal(precoDoPlano(PLANOS_DA_API, "pro", "mensal"), 450);
+  assert.equal(precoDoPlano(PLANOS_DA_API, "pro", "anual"), 4500);
+  assert.equal(precoDoPlano([], "basico", "mensal"), 300);
+  assert.equal(precoDoPlano([], "basico", "anual"), 3000);
+  assert.equal(precoDoPlano([], "pro", "mensal"), 450);
+  assert.equal(economiaDoAnual(PLANOS_DA_API, "basico"), 600);
+  assert.equal(economiaDoAnual(PLANOS_DA_API, "pro"), 900);
+});
+
+test("os textos dos planos vêm da API; sem eles, os de sempre", () => {
+  assert.deepEqual(textosDoPlano(PLANOS_DA_API, "pro"), ["Tudo do Básico", "Assistente com IA (em breve)"]);
+  assert.deepEqual(textosDoPlano([], "pro"), RECURSOS_DOS_PLANOS.pro);
+  assert.ok(RECURSOS_DOS_PLANOS.pro.some((texto) => /Assistente com IA \(em breve\)/.test(texto)));
+  assert.ok(RECURSOS_DOS_PLANOS.basico.some((texto) => /Até 5 contas/.test(texto)));
+});
+
+test("o 409 do limite de contas é reconhecido e o uso aparece na equipe", () => {
+  const dados = { codigo: "limite_de_contas", limite: 5, em_uso: 5, plano_efetivo: "basico" };
+  assert.deepEqual(limiteDeContas({ status: 409, dados }), dados);
+  assert.equal(limiteDeContas({ status: 409, dados: { codigo: "outro" } }), null);
+  assert.equal(limiteDeContas(null), null);
+  assert.equal(textoDoUsoDaEquipe(3, 5), "3 de 5 contas ativas em uso no plano");
+  assert.equal(textoDoUsoDaEquipe(3, null), null);
+  assert.equal(textoDoUsoDaEquipe(3, undefined), null);
 });
 
 test("o pedido de assinatura confere nome, CPF/CNPJ e e-mail antes de mandar", () => {
-  const certo = { plano: "basico" as const, nome: "APM da E.E. Exemplo", cpf_cnpj: "12.345.678/0001-95", email: "apm@escola.sp.gov.br" };
+  const certo = { plano: "basico" as const, ciclo: "anual" as const, nome: "APM da E.E. Exemplo", cpf_cnpj: "12.345.678/0001-95", email: "apm@escola.sp.gov.br" };
   assert.equal(erroDoPedido(certo), null);
   assert.equal(erroDoPedido({ ...certo, cpf_cnpj: "123.456.789-09" }), null);
   assert.equal(erroDoPedido({ ...certo, nome: "AP" })?.campo, "nome");

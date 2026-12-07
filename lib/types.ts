@@ -1226,6 +1226,8 @@ export interface ResultadoOcorrencias {
 export type PlanoEscola = "basico" | "pro";
 export type SituacaoAssinatura = "sem_assinatura" | "aguardando_pagamento" | "ativa" | "em_atraso" | "cancelada" | "cortesia";
 export type AcessoEscola = "liberado" | "bloqueado";
+/** Como a escola paga (migração 020 da API). Mudar de ciclo é cancelar e assinar de novo. */
+export type CicloAssinatura = "mensal" | "anual";
 /** Liberado: em_dia ... cobranca_desligada. Bloqueado: sem_assinatura, teste_encerrado, pagamento_em_atraso, assinatura_cancelada. */
 export type MotivoAcesso =
   | "em_dia"
@@ -1261,15 +1263,32 @@ export interface PlanoDaConta {
   link_pagamento: string | null;
   /** A gestão escolhe o plano e paga; o resto da equipe só vê. */
   pode_gerenciar: boolean;
+  /** Migração 020 (API antiga: ausentes). null: sem assinatura. */
+  ciclo?: CicloAssinatura | null;
+  software_desktop?: boolean;
+  /** Contas ativas que a equipe pode ter; null: cobrança desligada (sem limite). */
+  limite_contas?: number | null;
+}
+
+export interface RecursosDoPlano {
+  envio_automatico: boolean;
+  software_desktop?: boolean;
 }
 
 export interface OpcaoDePlano {
   plano: PlanoEscola;
   nome: string;
+  /** O preço mensal (preco_texto: "R$ 300,00/mês"). */
   preco: number;
   preco_texto: string;
+  /** API antiga: ausentes. */
+  preco_mensal?: number;
+  preco_anual?: number;
+  preco_anual_texto?: string;
+  limite_contas?: number;
+  textos?: string[];
   descricao: string;
-  recursos: { envio_automatico: boolean };
+  recursos: RecursosDoPlano;
 }
 
 /** assinatura/situacao.php (e a resposta de assinar, trocarPlano e cancelar). */
@@ -1277,7 +1296,7 @@ export interface SituacaoDoPlano extends Omit<PlanoDaConta, "envio_automatico"> 
   plano: PlanoEscola | null;
   /** Troca pedida que ainda não vale (o Pro espera o pagamento; o Básico, o fim do período pago). */
   plano_pendente: PlanoEscola | null;
-  recursos: { envio_automatico: boolean };
+  recursos: RecursosDoPlano;
   motivo_envio_manual: { codigo: string; texto: string } | null;
   vencimento: string | null;
   pago_ate: string | null;
@@ -1290,6 +1309,7 @@ export interface SituacaoDoPlano extends Omit<PlanoDaConta, "envio_automatico"> 
 
 export interface PedidoDeAssinatura {
   plano: PlanoEscola;
+  ciclo: CicloAssinatura;
   nome: string;
   cpf_cnpj: string;
   email: string;
@@ -1303,6 +1323,14 @@ export interface AssinaturaNecessaria {
   pode_gerenciar: boolean;
 }
 
+/** dados do 409 ao aprovar ou reativar alguém com a equipe no limite do plano. */
+export interface LimiteDeContas {
+  codigo: "limite_de_contas";
+  limite: number;
+  em_uso: number;
+  plano_efetivo: PlanoEscola;
+}
+
 export interface EscolaAssinatura {
   id_escola: number;
   nome_escola: string;
@@ -1310,6 +1338,8 @@ export interface EscolaAssinatura {
   contas_ativas: number;
   plano: PlanoEscola | null;
   plano_pendente: PlanoEscola | null;
+  /** Ausente enquanto a API não manda o ciclo na lista. */
+  ciclo?: CicloAssinatura | null;
   situacao: SituacaoAssinatura;
   /** Como a escola fica COM a cobrança ligada (mesmo antes de ligar). */
   acesso: AcessoEscola;

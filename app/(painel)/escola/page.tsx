@@ -14,7 +14,7 @@ import { ModalAprovacao } from "@/components/ModalAprovacao";
 import { AbaAnoLetivo } from "@/components/AnoLetivo";
 import { AbaEnvioAutomatico } from "@/components/EnvioAutomatico";
 import { AbaPlano } from "@/components/PlanoDaEscola";
-import { escolaBloqueada } from "@/lib/plano";
+import { escolaBloqueada, limiteDeContas, textoDoUsoDaEquipe } from "@/lib/plano";
 import { formatarData, formatarDataHora, iniciais } from "@/lib/format";
 import {
   PERIODOS_COM_HORARIO,
@@ -919,6 +919,9 @@ const ROTULOS_SITUACAO: Record<string, string> = {
 
 function AbaEquipe() {
   const { mostrarToast } = useToast();
+  const { plano } = useAuth();
+  // A mensagem do 409 "limite_de_contas" fica na tela até a próxima ação.
+  const [avisoDeLimite, setAvisoDeLimite] = useState<string | null>(null);
   const [equipe, setEquipe] = useState<MembroEquipe[]>([]);
   const [podeEditar, setPodeEditar] = useState(false);
   const [carregando, setCarregando] = useState(true);
@@ -953,6 +956,7 @@ function AbaEquipe() {
     setAcao(membro.id_coordenacao);
     const resposta = await Api.atualizarMembro(membro.id_coordenacao, nova);
     setAcao(null);
+    setAvisoDeLimite(limiteDeContas(resposta) ? resposta.mensagem : null);
     if (!resposta.sucesso) {
       mostrarToast(resposta.mensagem, true);
       return;
@@ -966,7 +970,10 @@ function AbaEquipe() {
     setAcao(membro.id_coordenacao);
     const resposta = await Api.atualizarMembro(membro.id_coordenacao, "aprovar", papel);
     setAcao(null);
+    const limite = limiteDeContas(resposta);
+    setAvisoDeLimite(limite ? resposta.mensagem : null);
     if (!resposta.sucesso) {
+      if (limite) setAprovando(null);
       mostrarToast(resposta.mensagem, true);
       return;
     }
@@ -975,12 +982,23 @@ function AbaEquipe() {
     carregar();
   }
 
+  const ativos = equipe.filter((membro) => membro.situacao === "ativo").length;
+
   return (
     <div className="panel">
       <div className="panel-head">
         <h2>Equipe da escola</h2>
         <span className="panel-meta">Quem se cadastra nesta escola aguarda a aprovação da gestão</span>
       </div>
+      {!carregando && textoDoUsoDaEquipe(ativos, plano?.limite_contas) && (
+        <p className="results-caption">{textoDoUsoDaEquipe(ativos, plano?.limite_contas)}.</p>
+      )}
+      {avisoDeLimite && (
+        <div className="aviso-plano aviso-plano--atencao" role="alert">
+          <Icon name="info" />
+          <span>{avisoDeLimite}</span>
+        </div>
+      )}
       {carregando ? (
         <Esqueleto variante="lista" texto="Carregando a equipe…" />
       ) : (

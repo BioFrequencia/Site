@@ -5,23 +5,29 @@ import { Api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatarData } from "@/lib/format";
 import {
+  COBRANCAS_DOS_CICLOS,
   descricaoDaSituacao,
   digitosDoDocumento,
+  economiaDoAnual,
   erroDoPedido,
   formatarPreco,
+  NOMES_DOS_CICLOS,
   NOMES_DOS_PLANOS,
   planoDaSituacao,
-  RECURSOS_DOS_PLANOS,
+  precoDoPlano,
   ROTULOS_SITUACAO_ASSINATURA,
+  SUFIXOS_DOS_CICLOS,
   temAssinaturaViva,
+  textosDoPlano,
 } from "@/lib/plano";
-import type { PedidoDeAssinatura, PlanoEscola, SituacaoAssinatura, SituacaoDoPlano } from "@/lib/types";
+import type { CicloAssinatura, PedidoDeAssinatura, PlanoEscola, SituacaoAssinatura, SituacaoDoPlano } from "@/lib/types";
 import { Esqueleto } from "./Esqueleto";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { useToast } from "./Toast";
 
 const PLANOS: PlanoEscola[] = ["basico", "pro"];
+const CICLOS: CicloAssinatura[] = ["mensal", "anual"];
 
 const CLASSE_SITUACAO: Record<SituacaoAssinatura, string> = {
   sem_assinatura: "badge badge--neutral",
@@ -45,6 +51,7 @@ export function AbaPlano() {
   const [erro, setErro] = useState<string | null>(null);
   const [atualizando, setAtualizando] = useState(false);
   const [escolhido, setEscolhido] = useState<PlanoEscola | null>(null);
+  const [cicloEscolhido, setCicloEscolhido] = useState<CicloAssinatura>("mensal");
   const [trocandoPara, setTrocandoPara] = useState<PlanoEscola | null>(null);
   const [cancelando, setCancelando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -97,7 +104,9 @@ export function AbaPlano() {
   const cortesia = situacao.situacao === "cortesia";
   const podeAssinar = gestao && cobranca && !viva && !cortesia;
   const planoAtual: PlanoEscola | null = cortesia ? "pro" : viva ? situacao.plano : null;
-  const precoDe = (plano: PlanoEscola) => situacao.planos.find((p) => p.plano === plano)?.preco ?? (plano === "pro" ? 500 : 300);
+  // Com assinatura, os preços são os do ciclo dela; sem, os do ciclo escolhido aqui.
+  const ciclo: CicloAssinatura = viva ? (situacao.ciclo ?? "mensal") : cicloEscolhido;
+  const precoDe = (plano: PlanoEscola) => precoDoPlano(situacao.planos, plano, ciclo);
   const aPagar = gestao && cobranca && viva && (situacao.situacao !== "ativa" || situacao.acesso === "bloqueado");
 
   async function trocar(plano: PlanoEscola) {
@@ -152,6 +161,28 @@ export function AbaPlano() {
                 {situacao.recursos.envio_automatico ? "avisos às famílias saem sozinhos" : "avisos às famílias pela escola, com um clique"}
               </dd>
             </div>
+            {situacao.recursos.software_desktop !== undefined && (
+              <div>
+                <dt>Software desktop</dt>
+                <dd>
+                  {situacao.recursos.software_desktop
+                    ? "liberado para a equipe (Windows)"
+                    : "faz parte do Pro: no Básico, a escola usa pelo site e pelo tablet"}
+                </dd>
+              </div>
+            )}
+            {viva && (
+              <div>
+                <dt>Cobrança</dt>
+                <dd>{NOMES_DOS_CICLOS[ciclo]}</dd>
+              </div>
+            )}
+            {typeof situacao.limite_contas === "number" && (
+              <div>
+                <dt>Contas na equipe</dt>
+                <dd>até {situacao.limite_contas} contas ativas (gestão e coordenação)</dd>
+              </div>
+            )}
             {situacao.vencimento && (
               <div>
                 <dt>Próximo vencimento</dt>
@@ -197,7 +228,7 @@ export function AbaPlano() {
                 aba: a situação se atualiza sozinha em alguns instantes.
               </p>
             ) : (
-              <p className="results-caption">O link para pagar a mensalidade aparece aqui em instantes. Clique em Atualizar.</p>
+              <p className="results-caption">O link para pagar a {COBRANCAS_DOS_CICLOS[ciclo]} aparece aqui em instantes. Clique em Atualizar.</p>
             )}
           </>
         )}
@@ -219,12 +250,35 @@ export function AbaPlano() {
           )}
         </div>
         {!gestao && cobranca && <p className="panel-meta">Só a gestão da escola escolhe o plano e faz o pagamento.</p>}
+        {gestao && viva && (
+          <p className="panel-meta">
+            Para passar de {ciclo === "anual" ? "anual para mensal" : "mensal para anual"}, cancele a assinatura e assine de novo
+            escolhendo a outra forma de cobrança.
+          </p>
+        )}
       </section>
 
       {!cobranca && (
         <div className="aviso-plano" role="status">
           <Icon name="info" />
           <span>A cobrança ainda não foi ligada: nada a pagar por enquanto. Os planos abaixo valem quando ela for ligada.</span>
+        </div>
+      )}
+
+      {!viva && !cortesia && (
+        <div className="abas-conta" role="radiogroup" aria-label="Forma de cobrança">
+          {CICLOS.map((opcao) => (
+            <button
+              key={opcao}
+              type="button"
+              role="radio"
+              aria-checked={cicloEscolhido === opcao}
+              className={`filter-pill${cicloEscolhido === opcao ? " active" : ""}`}
+              onClick={() => setCicloEscolhido(opcao)}
+            >
+              {NOMES_DOS_CICLOS[opcao]}
+            </button>
+          ))}
         </div>
       )}
 
@@ -240,10 +294,16 @@ export function AbaPlano() {
                 {pendente && <span className="badge badge--atencao">Troca pedida</span>}
               </div>
               <p className="plano-preco">
-                {formatarPreco(precoDe(plano))} <small>por mês, por escola</small>
+                {formatarPreco(precoDe(plano))} <small>{ciclo === "anual" ? "por ano" : "por mês"}, por escola</small>
               </p>
+              {ciclo === "anual" && economiaDoAnual(situacao.planos, plano) > 0 && (
+                <p className="panel-meta">
+                  Economia de {formatarPreco(economiaDoAnual(situacao.planos, plano))} por ano em relação a 12 mensalidades de{" "}
+                  {formatarPreco(precoDoPlano(situacao.planos, plano, "mensal"))}.
+                </p>
+              )}
               <ul className="plano-recursos">
-                {RECURSOS_DOS_PLANOS[plano].map((recurso) => (
+                {textosDoPlano(situacao.planos, plano).map((recurso) => (
                   <li key={recurso}>
                     <Icon name="check" />
                     <span>{recurso}</span>
@@ -259,7 +319,7 @@ export function AbaPlano() {
                       aria-pressed={escolhido === plano}
                       onClick={() => setEscolhido(plano)}
                     >
-                      Escolher o {NOMES_DOS_PLANOS[plano]}
+                      Escolher o {NOMES_DOS_PLANOS[plano]} {ciclo === "anual" ? "anual" : "mensal"}
                     </button>
                   )}
                   {viva && !atual && !pendente && (
@@ -282,6 +342,7 @@ export function AbaPlano() {
       {podeAssinar && escolhido && (
         <FormularioAssinatura
           plano={escolhido}
+          ciclo={cicloEscolhido}
           preco={precoDe(escolhido)}
           pagador={situacao.pagador ?? null}
           aoCancelar={() => setEscolhido(null)}
@@ -294,7 +355,7 @@ export function AbaPlano() {
         aberto={trocandoPara !== null}
         onFechar={() => setTrocandoPara(null)}
       >
-        {trocandoPara && <p className="results-caption">{textoDaTroca(situacao, trocandoPara, formatarPreco(precoDe(trocandoPara)))}</p>}
+        {trocandoPara && <p className="results-caption">{textoDaTroca(situacao, trocandoPara, formatarPreco(precoDe(trocandoPara)), ciclo)}</p>}
         <div className="modal-actions">
           <button type="button" className="btn" onClick={() => setTrocandoPara(null)} disabled={ocupado}>
             Voltar
@@ -307,7 +368,7 @@ export function AbaPlano() {
 
       <Modal titulo="Cancelar a assinatura?" aberto={cancelando} onFechar={() => setCancelando(false)}>
         <p className="results-caption">
-          As mensalidades em aberto são canceladas no Asaas. A escola continua usando o BioFrequência
+          As cobranças em aberto são canceladas no Asaas. A escola continua usando o BioFrequência
           {situacao.pago_ate ? ` até ${formatarData(situacao.pago_ate)} (fim do período já pago)` : " até o fim do período já pago"}; depois, o
           acesso fica bloqueado até a escola assinar de novo. Nenhum dado é apagado.
         </p>
@@ -325,12 +386,20 @@ export function AbaPlano() {
 }
 
 /** O que acontece com a troca, como a API faz (assinatura/trocarPlano.php). */
-function textoDaTroca(situacao: SituacaoDoPlano, plano: PlanoEscola, preco: string): string {
+function textoDaTroca(situacao: SituacaoDoPlano, plano: PlanoEscola, preco: string, ciclo: CicloAssinatura): string {
   if (situacao.plano_pendente !== null && plano === situacao.plano) {
     return `A troca pedida é desfeita e a escola continua no ${NOMES_DOS_PLANOS[plano]}.`;
   }
   if (situacao.situacao === "aguardando_pagamento") {
-    return `A troca vale na hora: a mensalidade em aberto passa a ser ${preco}.`;
+    return `A troca vale na hora: a ${COBRANCAS_DOS_CICLOS[ciclo]} em aberto passa a ser ${preco}.`;
+  }
+  if (ciclo === "anual") {
+    const atual = NOMES_DOS_PLANOS[situacao.plano ?? situacao.plano_efetivo];
+    return (
+      `Na assinatura anual, a troca vale na renovação: a escola continua no ${atual}` +
+      `${situacao.pago_ate ? ` até ${formatarData(situacao.pago_ate)}` : " até o fim do ano já pago"} e a próxima anuidade ` +
+      `já vem com o valor do ${NOMES_DOS_PLANOS[plano]} (${preco}). O ${NOMES_DOS_PLANOS[plano]} começa quando ela for paga.`
+    );
   }
   if (plano === "pro") {
     return `O Pro começa a valer quando a mensalidade de ${preco} for paga. Até lá, a escola continua no Básico.`;
@@ -344,12 +413,14 @@ function textoDaTroca(situacao: SituacaoDoPlano, plano: PlanoEscola, preco: stri
 
 function FormularioAssinatura({
   plano,
+  ciclo,
   preco,
   pagador,
   aoCancelar,
   aoAssinar,
 }: {
   plano: PlanoEscola;
+  ciclo: CicloAssinatura;
   preco: number;
   pagador: SituacaoDoPlano["pagador"] | null;
   aoCancelar: () => void;
@@ -363,7 +434,7 @@ function FormularioAssinatura({
 
   async function assinar(evento: FormEvent) {
     evento.preventDefault();
-    const pedido: PedidoDeAssinatura = { plano, nome: nome.trim(), cpf_cnpj: digitosDoDocumento(documento), email: email.trim() };
+    const pedido: PedidoDeAssinatura = { plano, ciclo, nome: nome.trim(), cpf_cnpj: digitosDoDocumento(documento), email: email.trim() };
     const invalido = erroDoPedido(pedido);
     if (invalido) {
       setErro(invalido);
@@ -386,12 +457,13 @@ function FormularioAssinatura({
     <form className="panel secao" onSubmit={assinar} noValidate aria-labelledby="assinar-titulo">
       <div className="panel-head">
         <h2 id="assinar-titulo">
-          Assinar o {NOMES_DOS_PLANOS[plano]} · {formatarPreco(preco)}/mês
+          Assinar o {NOMES_DOS_PLANOS[plano]} {ciclo} · {formatarPreco(preco)}
+          {SUFIXOS_DOS_CICLOS[ciclo]}
         </h2>
       </div>
       <p className="results-caption">
-        Informe quem paga a mensalidade. Escolas públicas costumam pagar pelo <b>CNPJ da APM</b>. O pagamento é por <b>Pix ou boleto</b>{" "}
-        (ou cartão), na página segura do Asaas; a primeira mensalidade vence em 3 dias.
+        Informe quem paga a {COBRANCAS_DOS_CICLOS[ciclo]}. Escolas públicas costumam pagar pelo <b>CNPJ da APM</b>. O pagamento é por{" "}
+        <b>Pix ou boleto</b> (ou cartão), na página segura do Asaas; a primeira {COBRANCAS_DOS_CICLOS[ciclo]} vence em 3 dias.
       </p>
       <div className="modal-field-row">
         <div className="modal-field">

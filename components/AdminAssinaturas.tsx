@@ -5,6 +5,7 @@ import { Api } from "@/lib/api";
 import { formatarData, formatarDataHora, plural } from "@/lib/format";
 import {
   ajusteDoFormulario,
+  NOMES_DOS_CICLOS,
   NOMES_DOS_PLANOS,
   ROTULOS_MOTIVO_ACESSO,
   ROTULOS_SITUACAO_ASSINATURA,
@@ -164,6 +165,7 @@ export function AbaAssinaturas() {
                   </td>
                   <td data-label="Plano">
                     {escola.plano ? NOMES_DOS_PLANOS[escola.plano] : "-"}
+                    {escola.plano && escola.ciclo && ` · ${NOMES_DOS_CICLOS[escola.ciclo]}`}
                     {escola.plano_pendente && <div className="panel-meta">Troca para o {NOMES_DOS_PLANOS[escola.plano_pendente]}</div>}
                     <div className="panel-meta">
                       Em uso: {NOMES_DOS_PLANOS[escola.plano_efetivo]}
