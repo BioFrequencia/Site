@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { ModalAprovacao } from "@/components/ModalAprovacao";
 import { useToast } from "@/components/Toast";
+import { AbaAssinaturas } from "@/components/AdminAssinaturas";
 import { formatarDataHora, formatarTelefone, plural } from "@/lib/format";
 import { resumoCanaisDasEscolas } from "@/lib/envio";
 import {
@@ -30,12 +31,13 @@ import {
   type StatusChamado,
 } from "@/lib/types";
 
-type Aba = "geral" | "contas" | "escolas" | "chamados" | "contatos";
+type Aba = "geral" | "contas" | "escolas" | "assinaturas" | "chamados" | "contatos";
 
 const ABAS: { id: Aba; rotulo: string; icone: string }[] = [
   { id: "geral", rotulo: "Visão geral", icone: "home" },
   { id: "contas", rotulo: "Contas", icone: "users" },
   { id: "escolas", rotulo: "Escolas", icone: "building" },
+  { id: "assinaturas", rotulo: "Assinaturas", icone: "shield" },
   { id: "chamados", rotulo: "Chamados de suporte", icone: "headset" },
   { id: "contatos", rotulo: "Contatos", icone: "mail" },
 ];
@@ -100,7 +102,7 @@ export default function AdminPage() {
 
   return (
     <>
-      <Topbar titulo="Administração" subtitulo="Equipe do sistema: contas, escolas, chamados de suporte e os contatos da página inicial." />
+      <Topbar titulo="Administração" subtitulo="Equipe do sistema: contas, escolas, assinaturas, chamados de suporte e os contatos da página inicial." />
       <div className="abas-conta" role="tablist" aria-label="Seções da administração">
         {ABAS.map((item) => (
           <button
@@ -126,6 +128,7 @@ export default function AdminPage() {
         {aba === "geral" && <AbaGeral irPara={trocarAba} />}
         {aba === "contas" && <AbaContas />}
         {aba === "escolas" && <AbaEscolas />}
+        {aba === "assinaturas" && <AbaAssinaturas />}
         {aba === "chamados" && <AbaChamados />}
         {aba === "contatos" && <AbaContatos onNovos={setContatosNovos} />}
       </div>

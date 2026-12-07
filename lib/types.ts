@@ -62,6 +62,8 @@ export interface PerfilConta {
   escola_do_catalogo?: boolean;
   /** E-mail novo de uma troca que espera a confirmação pelo link (o login segue o atual). */
   email_pendente?: string | null;
+  /** O plano da escola (só em conta/perfil.php; API antiga: ausente). */
+  plano?: PlanoDaConta;
 }
 
 /** Quem libera uma conta pendente: a gestão da escola ou a equipe do sistema. */
@@ -579,6 +581,8 @@ export interface Notificacao {
   remetente_envio?: string | null;
   confirmado_por?: string | null;
   confirmado_em?: string | null;
+  /** Pendente ou com erro: o link para mandar por fora (wa.me ou mailto:); null já enviada ou sem contato. */
+  link?: string | null;
 }
 
 // ---------------------------------------------------------------- mensagens da coordenação
@@ -620,6 +624,9 @@ export interface ContatosDoAluno {
   aluno: { id_aluno: number; nome: string; turma: string };
   responsaveis: ContatoResponsavel[];
   provedores: ProvedoresMensagem;
+  /** Migração 019 (API antiga: ausente). false: plano sem envio automático, a coordenação manda pelos links. */
+  envio_automatico?: boolean;
+  motivo_envio_manual?: { codigo: string; texto: string } | null;
 }
 
 export interface DestinoMensagem {
@@ -942,6 +949,11 @@ export interface CanaisDeEnvio {
   /** false: falta a chave do servidor que cifra as credenciais, e nada pode ser salvo. */
   chave_servidor: boolean;
   pode_editar: boolean;
+  /** Migração 019 (API antiga: ausentes). false: plano Básico, os avisos saem pelos links. */
+  envio_automatico?: boolean;
+  motivo_envio_manual?: { codigo: string; texto: string } | null;
+  plano_efetivo?: PlanoEscola;
+  cobranca_ativa?: boolean;
 }
 
 /** A conferência do provedor ao salvar: "inconclusivo" grava e pede um envio de teste. */
@@ -1206,4 +1218,144 @@ export interface ResultadoOcorrencias {
   /** Alunos que passaram do limite e cujos responsáveis receberam o aviso. */
   avisos_de_limite: number;
   resumo: ResumoOcorrenciasImportadas;
+}
+
+// ---------------------------------------------------------------- planos e assinatura
+// conta/perfil.php (plano), assinatura/*.php e admin/assinaturas.php (migração 019 da API).
+
+export type PlanoEscola = "basico" | "pro";
+export type SituacaoAssinatura = "sem_assinatura" | "aguardando_pagamento" | "ativa" | "em_atraso" | "cancelada" | "cortesia";
+export type AcessoEscola = "liberado" | "bloqueado";
+/** Liberado: em_dia ... cobranca_desligada. Bloqueado: sem_assinatura, teste_encerrado, pagamento_em_atraso, assinatura_cancelada. */
+export type MotivoAcesso =
+  | "em_dia"
+  | "cortesia"
+  | "aguardando_pagamento"
+  | "carencia"
+  | "cancelada_ate_fim_do_periodo"
+  | "periodo_de_teste"
+  | "cobranca_desligada"
+  | "sem_assinatura"
+  | "teste_encerrado"
+  | "pagamento_em_atraso"
+  | "assinatura_cancelada";
+
+/** O resumo do plano em conta/perfil.php: para onde levar quem entrou e que aviso mostrar. */
+export interface PlanoDaConta {
+  /** false: nada é cobrado e tudo funciona como antes dos planos. */
+  cobranca_ativa: boolean;
+  plano_efetivo: PlanoEscola;
+  situacao: SituacaoAssinatura;
+  envio_automatico: boolean;
+  acesso: AcessoEscola;
+  motivo_acesso: MotivoAcesso;
+  /** O aviso pronto (depende de ser gestão ou não), ou null. */
+  mensagem_acesso: string | null;
+  /** O último dia liberado se nada for pago; null: sem data. */
+  acesso_ate: string | null;
+  em_teste: boolean;
+  teste_ate: string | null;
+  dias_restantes_teste: number | null;
+  em_carencia: boolean;
+  carencia_ate: string | null;
+  link_pagamento: string | null;
+  /** A gestão escolhe o plano e paga; o resto da equipe só vê. */
+  pode_gerenciar: boolean;
+}
+
+export interface OpcaoDePlano {
+  plano: PlanoEscola;
+  nome: string;
+  preco: number;
+  preco_texto: string;
+  descricao: string;
+  recursos: { envio_automatico: boolean };
+}
+
+/** assinatura/situacao.php (e a resposta de assinar, trocarPlano e cancelar). */
+export interface SituacaoDoPlano extends Omit<PlanoDaConta, "envio_automatico"> {
+  plano: PlanoEscola | null;
+  /** Troca pedida que ainda não vale (o Pro espera o pagamento; o Básico, o fim do período pago). */
+  plano_pendente: PlanoEscola | null;
+  recursos: { envio_automatico: boolean };
+  motivo_envio_manual: { codigo: string; texto: string } | null;
+  vencimento: string | null;
+  pago_ate: string | null;
+  em_atraso_desde: string | null;
+  carencia_dias: number;
+  planos: OpcaoDePlano[];
+  /** Só para a gestão; null enquanto ninguém assinou. */
+  pagador?: { nome: string; cpf_cnpj: string | null; email: string | null } | null;
+}
+
+export interface PedidoDeAssinatura {
+  plano: PlanoEscola;
+  nome: string;
+  cpf_cnpj: string;
+  email: string;
+}
+
+/** dados do 403 que a API devolve quando a escola está bloqueada. */
+export interface AssinaturaNecessaria {
+  codigo: "assinatura_necessaria";
+  acesso: "bloqueado";
+  motivo_acesso: MotivoAcesso;
+  pode_gerenciar: boolean;
+}
+
+export interface EscolaAssinatura {
+  id_escola: number;
+  nome_escola: string;
+  municipio: string | null;
+  contas_ativas: number;
+  plano: PlanoEscola | null;
+  plano_pendente: PlanoEscola | null;
+  situacao: SituacaoAssinatura;
+  /** Como a escola fica COM a cobrança ligada (mesmo antes de ligar). */
+  acesso: AcessoEscola;
+  motivo_acesso: MotivoAcesso;
+  acesso_ate: string | null;
+  teste_ate: string | null;
+  plano_efetivo: PlanoEscola;
+  envio_automatico: boolean;
+  em_carencia: boolean;
+  vencimento: string | null;
+  pago_ate: string | null;
+  em_atraso_desde: string | null;
+  link_pagamento: string | null;
+  asaas_cliente_id: string | null;
+  asaas_assinatura_id: string | null;
+  pagador_nome: string | null;
+  pagador_email: string | null;
+  observacao: string | null;
+  atualizado_em: string | null;
+  atualizado_por: string | null;
+}
+
+export interface EventoPagamento {
+  id_evento: string;
+  tipo: string;
+  id_escola: number | null;
+  recebido_em: string;
+  processado_em: string | null;
+  erro: string | null;
+}
+
+export interface ListaAssinaturas extends ListaPaginada {
+  cobranca_ativa: boolean;
+  /** Variáveis do Asaas que faltam no servidor (vazio: tudo configurado). */
+  configuracao_faltando: string[];
+  totais: Record<SituacaoAssinatura, number>;
+  /** Quantas escolas ficariam (ou estão) bloqueadas com a cobrança ligada. */
+  bloqueadas_com_cobranca: number;
+  escolas: EscolaAssinatura[];
+  eventos_recentes: EventoPagamento[];
+}
+
+export interface AjusteDeAssinatura {
+  id_escola: number;
+  situacao: SituacaoAssinatura;
+  plano?: PlanoEscola;
+  pago_ate?: string;
+  observacao?: string;
 }

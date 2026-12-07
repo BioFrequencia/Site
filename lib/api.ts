@@ -6,9 +6,12 @@
 
 import { CHAVE_API_URL_SALVA, apiUrlDoBuild, resolverApiUrl } from "./config";
 import { iniciarCarregamento } from "./carregamento";
+import { ehAssinaturaNecessaria } from "./plano";
 import type {
   AcaoEquipe,
+  AjusteDeAssinatura,
   Alerta,
+  AssinaturaNecessaria,
   CargoNaEscola,
   PapelConta,
   ContaCriada,
@@ -28,6 +31,7 @@ import type {
   EscolaAdmin,
   EscolaCatalogo,
   ItemCalendario,
+  ListaAssinaturas,
   ListaContatos,
   ListaPaginada,
   MembroEquipe,
@@ -48,7 +52,10 @@ import type {
   ChamadoSuporte,
   CheckinPendente,
   Coordenacao,
+  PedidoDeAssinatura,
   PerfilConta,
+  PlanoEscola,
+  SituacaoDoPlano,
   PreferenciasApi,
   SessaoConectada,
   Dashboard,
@@ -183,6 +190,18 @@ function definirCallbackSessaoExpirada(callback: (() => void) | null): void {
   aoSessaoExpirar = callback;
 }
 
+/**
+ * Callback registrado pelo AuthProvider para o 403 "assinatura_necessaria"
+ * (a escola sem plano pago, com a cobrança ligada): qualquer chamada que
+ * receba esse 403 leva para a tela do plano (gestão) ou para a tela de
+ * bloqueio (o resto da equipe), em vez de aparecer como erro na tela.
+ */
+let aoPrecisarDeAssinatura: ((dados: AssinaturaNecessaria, mensagem: string) => void) | null = null;
+
+function definirCallbackAssinaturaNecessaria(callback: ((dados: AssinaturaNecessaria, mensagem: string) => void) | null): void {
+  aoPrecisarDeAssinatura = callback;
+}
+
 /** Consultas que a tela faz sozinha (contadores do menu): não mostram a barra de carregamento. */
 export interface OpcoesChamada {
   segundoPlano?: boolean;
@@ -278,6 +297,9 @@ async function enviarPost<T>(caminho: string, corpo: Record<string, unknown> | F
     json.naoAutenticado = true;
     aoSessaoExpirar?.();
   }
+  if (autenticado && ehAssinaturaNecessaria(json)) {
+    aoPrecisarDeAssinatura?.(json.dados as AssinaturaNecessaria, json.mensagem);
+  }
   return json;
 }
 
@@ -314,6 +336,11 @@ async function baixarArquivo(
       return { sucesso: false, mensagem: "Sessão expirada. Faça login novamente." };
     }
     if (!resposta.ok) {
+      const json = resposta.status === 403 ? await resposta.json().catch(() => null) : null;
+      if (json && ehAssinaturaNecessaria({ status: 403, dados: json.dados })) {
+        aoPrecisarDeAssinatura?.(json.dados as AssinaturaNecessaria, json.mensagem ?? "");
+        return { sucesso: false, mensagem: json.mensagem ?? mensagemErro };
+      }
       return { sucesso: false, mensagem: mensagemErro };
     }
     const blob = await resposta.blob();
@@ -346,6 +373,7 @@ export const Api = {
   encerrarSessao,
   atualizarCoordenacaoSalva,
   definirCallbackSessaoExpirada,
+  definirCallbackAssinaturaNecessaria,
 
   // Autenticação / coordenação. "lembrar" (Lembrar de mim): sessão de 30 dias.
   login: (email: string, senha: string, lembrar = false) =>
@@ -636,7 +664,7 @@ export const Api = {
 
   // Minha conta (migração 007 da API)
   sair: () => post<null>("conta/sair.php", {}),
-  perfil: () => post<PerfilConta>("conta/perfil.php", {}),
+  perfil: (opcoes?: OpcoesChamada) => post<PerfilConta>("conta/perfil.php", {}, opcoes),
   atualizarPerfil: (perfil: PerfilConta, senhaAtual?: string) =>
     post<PerfilConta>("conta/atualizarPerfil.php", { ...perfil, ...(senhaAtual ? { senha_atual: senhaAtual } : {}) }),
   alterarSenha: (senhaAtual: string, senhaNova: string) =>
@@ -647,6 +675,13 @@ export const Api = {
   desconectarAparelho: (idSessao: string) =>
     post<{ encerradas: number; era_este: boolean }>("conta/encerrarSessao.php", { id_sessao: idSessao }),
   desconectarOutrosAparelhos: () => post<{ encerradas: number }>("conta/encerrarSessao.php", { outras: true }),
+
+  // Plano da escola (assinatura no Asaas). Abertos mesmo com a escola
+  // bloqueada; assinar, trocar e cancelar são só da gestão.
+  situacaoDoPlano: (opcoes?: OpcoesChamada) => post<SituacaoDoPlano>("assinatura/situacao.php", {}, opcoes),
+  assinarPlano: (pedido: PedidoDeAssinatura) => post<SituacaoDoPlano>("assinatura/assinar.php", { ...pedido }),
+  trocarPlano: (plano: PlanoEscola) => post<SituacaoDoPlano>("assinatura/trocarPlano.php", { plano }),
+  cancelarAssinatura: () => post<SituacaoDoPlano>("assinatura/cancelar.php", {}),
 
   // Suporte
   abrirChamado: (categoria: CategoriaChamado, assunto: string, mensagem: string) =>
@@ -730,6 +765,12 @@ export const Api = {
     post<ListaContatos>("admin/contatos.php", { pagina, so_novos: soNovos }, opcoes),
   adminMarcarContatoLido: (idContato: number, lido: boolean) =>
     post<{ id_contato: number; lido_em: string | null }>("admin/marcarContatoLido.php", { id_contato: idContato, lido }),
+  /** Planos e pagamentos de todas as escolas (25 por página). */
+  adminAssinaturas: (busca: string, situacao: string | null, pagina: number) =>
+    post<ListaAssinaturas>("admin/assinaturas.php", { busca, situacao, pagina }),
+  /** Ajuste à mão: cortesia, pagamento feito fora do Asaas, troca de plano ou correção. Nada muda no Asaas. */
+  adminAtualizarAssinatura: (ajuste: AjusteDeAssinatura) =>
+    post<SituacaoDoPlano & { id_escola: number; observacao: string | null; aviso: string | null }>("admin/atualizarAssinatura.php", { ...ajuste }),
   adminImportarCatalogo: () =>
     post<{ total: number; inseridas: number; atualizadas: number; vinculadas: number }>("admin/importarCatalogo.php", {}),
 };

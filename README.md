@@ -55,7 +55,7 @@ npm start
 ## Testes/verificação
 
 ```bash
-npm test           # endereço da API, sessão, fuso, avisos, demonstração e contato (lib/*.test.ts)
+npm test           # endereço da API, sessão, fuso, avisos, planos, demonstração e contato (lib/*.test.ts)
 npx tsc --noEmit   # checagem de tipos
 npm run lint       # ESLint (eslint-config-next)
 npm run build      # build de produção completo
@@ -217,9 +217,9 @@ app/
   (painel)/turmas/[id]/        ficha do aluno: indicador, entradas e saídas, biometria,
                                 responsáveis, acompanhamento
   (painel)/responsaveis/       todos os responsáveis e quem ainda não tem nenhum
-  (painel)/escola/             dados do catálogo, horários, calendário, regras de aviso e
-                                equipe (só a gestão altera)
-  (painel)/admin/              equipe do sistema: contas, escolas, chamados e contatos
+  (painel)/escola/             dados do catálogo, horários, calendário, regras de aviso,
+                                envio automático, equipe e plano (só a gestão altera e paga)
+  (painel)/admin/              equipe do sistema: contas, escolas, assinaturas, chamados e contatos
   (painel)/como-funciona/      o guia do sistema e de cada página
   (painel)/acompanhamento/     timeline global de contatos com responsáveis
   (painel)/relatorios/         exportação de CSV (5 relatórios, mesmos do desktop)
@@ -248,6 +248,9 @@ lib/
   avisos.ts                    o que os avisos aos responsáveis fizeram depois de um registro
   movimento.ts                 "reduzir movimento" do sistema e a contagem animada
   config.ts                    endereço da API (testado em config.test.ts)
+  plano.ts                     planos da escola: para onde vai quem entra com a escola
+                                bloqueada, o aviso do topo (teste, pagamento, atraso),
+                                preços e o ajuste da equipe (testado em plano.test.ts)
   demo.ts                      escola fictícia da demonstração e as regras dos alertas
                                 (testado em demo.test.ts)
   contato.ts                   formulário de contato: validação e envio sem token
@@ -267,6 +270,23 @@ public/sons/                   daylight, bloom e shrug (React Bits, licença MIT
 public/downloads/              APK e .exe baixados no build (fora do Git)
 scripts/baixar-versoes.mjs     o "prebuild" que preenche public/downloads/
 ```
+
+### Plano da escola e bloqueio
+
+A escola tem um plano (Básico ou Pro, ver `docs/COBRANCA.md` na API). Os
+preços aparecem só dentro do painel (Escola › Plano), nunca nas páginas
+públicas. Depois do login, o painel lê o plano em `conta/perfil.php`
+antes de abrir qualquer tela (`lib/auth.tsx`):
+
+- escola **bloqueada** (cobrança ligada, sem plano pago): a gestão vai
+  direto para Escola › Plano, para assinar e pagar; o resto da equipe vê
+  a tela de bloqueio (com Sair, Minha conta e Suporte);
+- qualquer chamada que receba o 403 `assinatura_necessaria` cai no mesmo
+  fluxo (`lib/api.ts`), em vez de virar erro na tela;
+- liberada: aviso no topo durante o teste, com a primeira mensalidade em
+  aberto, com a mensalidade em atraso (na carência) e depois de cancelar.
+
+Quem decide é a API; o site só leva a pessoa para o lugar certo.
 
 ### Sons e preferências
 
