@@ -65,6 +65,33 @@ export function situacaoDoCanal(tipo: TipoCanalEnvio, canal: CanalEnvio | null, 
 }
 
 /**
+ * O selo do canal conforme o plano: sem envio automático (Básico), o canal
+ * da escola fica só guardado, para valer quando ela passar ao Pro - nada
+ * sai sozinho, nem pelo sistema.
+ */
+export function situacaoDoCanalNoPlano(
+  tipo: TipoCanalEnvio,
+  canal: CanalEnvio | null,
+  sistema: boolean,
+  envioAutomatico: boolean
+): SituacaoDoCanal {
+  if (envioAutomatico) return situacaoDoCanal(tipo, canal, sistema);
+  const nome = tipo === "email" ? "o e-mail" : "o WhatsApp";
+  if (canal === null) {
+    return {
+      classe: "badge badge--neutral",
+      texto: "Não configurado",
+      detalhe: `Opcional: no Pro, os avisos podem sair por ${nome} da escola.`,
+    };
+  }
+  return {
+    classe: "badge badge--neutral",
+    texto: "Guardado para o Pro",
+    detalhe: `Configurado: passa a ser usado quando a escola estiver no plano Pro. Até lá, os avisos ficam em Notificações.`,
+  };
+}
+
+/**
  * O final da chave salva como a tela mostra ("••••1234"). A API manda só
  * os últimos caracteres; se já vierem com os pontos, não repete.
  */

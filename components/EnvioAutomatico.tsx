@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatarDataHora } from "@/lib/format";
-import { credencialMascarada, NOME_DO_PROVEDOR, remetenteLegivel, situacaoDoCanal } from "@/lib/envio";
+import { credencialMascarada, NOME_DO_PROVEDOR, remetenteLegivel, situacaoDoCanalNoPlano } from "@/lib/envio";
 import type { CanaisDeEnvio, CanalEnvio, ProvedorEmail, TipoCanalEnvio } from "@/lib/types";
 import { Esqueleto } from "./Esqueleto";
 import { Icon } from "./Icon";
@@ -14,14 +14,14 @@ import { useToast } from "./Toast";
 const TITULO: Record<TipoCanalEnvio, string> = { email: "E-mail da escola", whatsapp: "WhatsApp da escola" };
 
 /**
- * Escola > Envio automático: o e-mail e o WhatsApp da PRÓPRIA escola para
- * os avisos aos responsáveis. Cada escola tem os seus - a API recusa um
- * remetente ou número que já é de outra. A chave fica cifrada no servidor
- * e nunca volta para a tela: só o final dela. Ao salvar, o provedor
- * confere a configuração sem mandar mensagem; depois, o envio de teste
- * confirma que chega. Toda a equipe vê; só a gestão altera.
+ * Escola > Envio automático. No Pro, os avisos às famílias saem sozinhos,
+ * pelo e-mail e pelo WhatsApp do BioFrequência; no Básico, ficam prontos
+ * em Notificações para a escola mandar com um clique. Opcional (avançado,
+ * do Pro): o e-mail e o WhatsApp da PRÓPRIA escola. A chave fica cifrada no
+ * servidor e nunca volta para a tela: só o final dela. Toda a equipe vê;
+ * só a gestão altera.
  */
-export function AbaEnvioAutomatico() {
+export function AbaEnvioAutomatico({ irParaPlano }: { irParaPlano: () => void }) {
   const [dados, setDados] = useState<CanaisDeEnvio | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -42,35 +42,75 @@ export function AbaEnvioAutomatico() {
   if (erro) return <div className="error-block">{erro}</div>;
   if (!dados) return <Esqueleto variante="cartoes" texto="Carregando o envio automático…" />;
 
+  // API de antes dos planos: sem o campo, o envio automático vale para todas.
+  const incluido = dados.envio_automatico !== false;
   const podeSalvar = dados.pode_editar && dados.chave_servidor;
+  const temCanalProprio = !!(dados.canais.email || dados.canais.whatsapp);
   return (
     <>
-      <p className="results-caption">
-        Os avisos aos responsáveis podem sair do e-mail e do WhatsApp da própria escola. Cada escola usa os seus: um remetente ou
-        número que já é de outra escola é recusado.{dados.pode_editar ? "" : " Só a gestão altera."}
-      </p>
-      {dados.pode_editar && !dados.chave_servidor && (
-        <div className="aviso-dia" role="status">
-          <Icon name="alert" />
-          <span>
-            O servidor ainda não tem a chave que protege as credenciais: nada pode ser salvo por enquanto. Avise a equipe do
-            BioFrequência.
+      <section className="panel secao" aria-labelledby="envio-situacao">
+        <div className="panel-head">
+          <h2 id="envio-situacao">Avisos às famílias</h2>
+          <span className={incluido ? "badge badge--enviada" : "badge badge--neutral"}>
+            {incluido ? "Envio automático ligado" : "Disponível no plano Pro"}
           </span>
         </div>
-      )}
-      <div className="grid-2 grid-iguais">
-        {(["email", "whatsapp"] as const).map((tipo) => (
-          <PainelCanal
-            key={tipo}
-            tipo={tipo}
-            canal={dados.canais[tipo]}
-            sistema={dados.sistema[tipo]}
-            podeEditar={dados.pode_editar}
-            podeSalvar={podeSalvar}
-            aoMudar={carregar}
-          />
-        ))}
-      </div>
+        {incluido ? (
+          <p className="results-caption">
+            Os avisos saem sozinhos, por e-mail e WhatsApp: a cada registro, quando o aluno passa do limite e no resumo semanal ou
+            mensal. Não precisa configurar nada.
+          </p>
+        ) : (
+          <>
+            <p className="results-caption">
+              No plano da escola, os avisos ficam prontos em <b>Notificações</b> e a equipe manda com um clique, pelo WhatsApp ou pelo
+              e-mail da escola. No plano <b>Pro</b>, eles saem sozinhos: a cada registro, quando o aluno passa do limite e no resumo
+              semanal ou mensal às famílias.
+            </p>
+            {dados.motivo_envio_manual?.codigo === "pagamento_em_atraso" && (
+              <p className="field-error show">{dados.motivo_envio_manual.texto}</p>
+            )}
+            <div className="canal-envio-acoes">
+              <button type="button" className="btn btn-primary" onClick={irParaPlano}>
+                Conhecer o plano Pro
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+
+      <details className="panel secao envio-avancado" open={temCanalProprio}>
+        <summary>Avançado: enviar pelo e-mail e pelo número da própria escola (opcional{incluido ? "" : ", do plano Pro"})</summary>
+        <p className="results-caption">
+          Sem isso, os avisos do Pro saem pelo e-mail e pelo WhatsApp do BioFrequência. Cada escola usa os seus: um remetente ou número
+          que já é de outra escola é recusado.
+          {incluido ? "" : " Dá para deixar configurado agora: passa a valer quando a escola estiver no Pro."}
+          {dados.pode_editar ? "" : " Só a gestão altera."}
+        </p>
+        {dados.pode_editar && !dados.chave_servidor && (
+          <div className="aviso-dia" role="status">
+            <Icon name="alert" />
+            <span>
+              O servidor ainda não tem a chave que protege as credenciais: nada pode ser salvo por enquanto. Avise a equipe do
+              BioFrequência.
+            </span>
+          </div>
+        )}
+        <div className="grid-2 grid-iguais">
+          {(["email", "whatsapp"] as const).map((tipo) => (
+            <PainelCanal
+              key={tipo}
+              tipo={tipo}
+              canal={dados.canais[tipo]}
+              sistema={dados.sistema[tipo]}
+              incluido={incluido}
+              podeEditar={dados.pode_editar}
+              podeSalvar={podeSalvar}
+              aoMudar={carregar}
+            />
+          ))}
+        </div>
+      </details>
     </>
   );
 }
@@ -96,6 +136,7 @@ function PainelCanal({
   tipo,
   canal,
   sistema,
+  incluido,
   podeEditar,
   podeSalvar,
   aoMudar,
@@ -103,6 +144,8 @@ function PainelCanal({
   tipo: TipoCanalEnvio;
   canal: CanalEnvio | null;
   sistema: boolean;
+  /** false: plano sem envio automático (o canal fica guardado para o Pro; sem envio de teste). */
+  incluido: boolean;
   podeEditar: boolean;
   podeSalvar: boolean;
   aoMudar: () => void;
@@ -111,7 +154,7 @@ function PainelCanal({
   const [editando, setEditando] = useState(false);
   const [confirmandoRemocao, setConfirmandoRemocao] = useState(false);
   const [removendo, setRemovendo] = useState(false);
-  const situacao = situacaoDoCanal(tipo, canal, sistema);
+  const situacao = situacaoDoCanalNoPlano(tipo, canal, sistema, incluido);
 
   function aoSalvar(mensagem: string) {
     setEditando(false);
@@ -172,7 +215,8 @@ function PainelCanal({
             )}
           </div>
         ))}
-      {podeEditar && canal && !editando && <EnvioDeTeste tipo={tipo} aoTerminar={aoMudar} />}
+      {podeEditar && canal && !editando && incluido && <EnvioDeTeste tipo={tipo} aoTerminar={aoMudar} />}
+      {podeEditar && canal && !editando && !incluido && <p className="panel-meta">O envio de teste fica disponível no plano Pro.</p>}
 
       <details className="canal-envio-ajuda">
         <summary>Como configurar</summary>
@@ -182,9 +226,11 @@ function PainelCanal({
       <Modal titulo={`Remover o ${tipo === "email" ? "e-mail" : "WhatsApp"} da escola?`} aberto={confirmandoRemocao} onFechar={() => setConfirmandoRemocao(false)}>
         <p className="results-caption">
           A chave é apagada do servidor.{" "}
-          {sistema
-            ? "Os avisos passam a sair pelo canal do BioFrequência."
-            : "Sem outro canal, os avisos ficam em Notificações, para a escola mandar por outro meio."}
+          {!incluido
+            ? "Os avisos continuam prontos em Notificações, para a escola mandar com um clique."
+            : sistema
+              ? "Os avisos passam a sair pelo canal do BioFrequência."
+              : "Sem outro canal, os avisos ficam em Notificações, para a escola mandar por outro meio."}
         </p>
         <div className="modal-actions">
           <button type="button" className="btn" onClick={() => setConfirmandoRemocao(false)} disabled={removendo}>

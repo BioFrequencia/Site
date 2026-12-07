@@ -37,7 +37,7 @@ const RECURSOS: { icone: string; titulo: string; texto: string }[] = [
     icone: "send",
     titulo: "Avisos às famílias",
     texto:
-      "Mensagens por WhatsApp ou e-mail, pelo canal preferido de cada responsável, com o WhatsApp e o e-mail da própria escola. Quando o envio automático não está configurado, a mensagem fica pronta para mandar com um clique.",
+      "Mensagens por WhatsApp ou e-mail, pelo canal preferido de cada responsável. A escola manda com um clique, com a mensagem já pronta - ou, se preferir, os avisos saem sozinhos, sem ninguém precisar lembrar.",
   },
   {
     icone: "smartphone",

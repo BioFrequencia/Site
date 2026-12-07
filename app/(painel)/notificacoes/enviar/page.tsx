@@ -8,7 +8,16 @@ import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
 import { tocarSom } from "@/lib/sons";
 import { formatarTelefone } from "@/lib/format";
-import { alternarDestino, destinosSugeridos, novaChaveDeEnvio, rotuloComoSai, seloDoEnvio, temDestino, tituloDoEnvio } from "@/lib/mensagens";
+import {
+  alternarDestino,
+  destinosSugeridos,
+  novaChaveDeEnvio,
+  rotuloComoSai,
+  rotuloDoLinkManual,
+  seloDoEnvio,
+  temDestino,
+  tituloDoEnvio,
+} from "@/lib/mensagens";
 import type { AlunoFiltro, ContatosDoAluno, DestinoMensagem, EnvioDeMensagem, EnvioPrevisto, ModelosMensagem } from "@/lib/types";
 
 type Etapa = "editar" | "previa" | "enviando" | "enviado";
@@ -167,8 +176,8 @@ export default function EnviarMensagemPage() {
                   <div className="lista-resultados-acoes">
                     <span className={selo.classe}>{selo.texto}</span>
                     {r.link && (
-                      <a className="btn btn-sm" href={r.link} target="_blank" rel="noreferrer">
-                        Abrir no WhatsApp
+                      <a className="btn btn-sm" href={r.link} target={r.link.startsWith("mailto:") ? undefined : "_blank"} rel="noreferrer">
+                        {rotuloDoLinkManual(r.link)}
                       </a>
                     )}
                   </div>
@@ -281,10 +290,15 @@ export default function EnviarMensagemPage() {
                   ))}
                 </ul>
               )}
-              {contatos && (!contatos.provedores.whatsapp || !contatos.provedores.email) && (
+              {contatos?.envio_automatico === false ? (
+                <p className="results-caption">
+                  No plano da escola, você manda as mensagens com um clique: o WhatsApp ou o e-mail abre com o texto pronto. No plano Pro,
+                  elas saem sozinhas.
+                </p>
+              ) : contatos && (!contatos.provedores.whatsapp || !contatos.provedores.email) && (
                 <p className="results-caption">
                   {!contatos.provedores.whatsapp && "O WhatsApp automático ainda não está configurado: a mensagem fica com o link para você mandar. "}
-                  {!contatos.provedores.email && "O e-mail automático ainda não está configurado: a mensagem fica na fila."}
+                  {!contatos.provedores.email && "O e-mail automático ainda não está configurado: a mensagem fica na fila, com o botão para mandar pelo e-mail."}
                 </p>
               )}
             </section>

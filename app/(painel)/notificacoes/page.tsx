@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { Topbar } from "@/components/Topbar";
 import { Paginacao } from "@/components/Paginacao";
 import { Esqueleto } from "@/components/Esqueleto";
@@ -11,7 +12,7 @@ import { useToast } from "@/components/Toast";
 import { formatarDataHora, formatarTelefone } from "@/lib/format";
 import { rotuloTipoAviso } from "@/lib/avisos";
 import { remetenteLegivel } from "@/lib/envio";
-import { linkWhatsapp, seloDoEnvio } from "@/lib/mensagens";
+import { acaoManualDaNotificacao, seloDoEnvio } from "@/lib/mensagens";
 import type { Notificacao, StatusNotificacao } from "@/lib/types";
 
 type Origem = "" | "manual" | "automatico";
@@ -20,12 +21,14 @@ type Origem = "" | "manual" | "automatico";
  * Notificações: o histórico do que saiu para os responsáveis - os avisos
  * automáticos e as mensagens da coordenação (quem enviou, quando, por qual
  * canal e a situação). Pendente: sem envio automático, a coordenação manda
- * pelo link e marca como avisada. Erro: mostra por que o provedor recusou;
+ * pelo link (WhatsApp ou e-mail) e marca como avisada. Erro: mostra por que o provedor recusou;
  * dá para tentar de novo ou, se a família foi avisada por fora, marcar como
  * avisada - e a lista mostra quem confirmou, sem fingir que o sistema enviou.
  */
 export default function NotificacoesPage() {
   const { mostrarToast } = useToast();
+  // Plano sem envio automático: "Tentar de novo" não manda nada (é do Pro); fica o link para mandar à mão.
+  const envioAutomatico = useAuth().plano?.envio_automatico !== false;
   const [status, setStatus] = useState<StatusNotificacao | "">("pendente");
   const [origem, setOrigem] = useState<Origem>("");
   const [pagina, setPagina] = useState(1);
@@ -170,14 +173,8 @@ export default function NotificacoesPage() {
                 {notificacoes.map((notificacao) => {
                   const selo = seloDoEnvio(notificacao.status_notificacao);
                   const quando = notificacao.criado_em ?? notificacao.data_envio_notificacao;
-                  // Com erro no WhatsApp: o link para mandar à mão. A mensagem de antes
-                  // da migração 011 já foi gravada como link (MensagemNotificacao mostra).
-                  const linkManual =
-                    notificacao.status_notificacao === "erro" &&
-                    notificacao.canal === "whatsapp" &&
-                    !notificacao.mensagem.startsWith("https://wa.me/")
-                      ? linkWhatsapp(notificacao.telefone_responsavel, notificacao.mensagem)
-                      : null;
+                  // Não saiu sozinha: o link para mandar à mão (WhatsApp ou e-mail).
+                  const acaoManual = acaoManualDaNotificacao(notificacao);
                   return (
                     <tr key={notificacao.id_notificacao}>
                       <td className="celula-titulo">
@@ -226,7 +223,7 @@ export default function NotificacoesPage() {
                         )}
                       </td>
                       <td className="celula-acoes">
-                        {notificacao.status_notificacao === "erro" && (
+                        {notificacao.status_notificacao === "erro" && envioAutomatico && (
                           <button
                             type="button"
                             className="btn btn-sm"
@@ -237,10 +234,19 @@ export default function NotificacoesPage() {
                             <span className="sr-only"> — aviso para {notificacao.nome_responsavel}</span>
                           </button>
                         )}
-                        {linkManual && (
-                          <a className="btn btn-sm" href={linkManual} target="_blank" rel="noopener noreferrer">
-                            Abrir no WhatsApp
-                            <span className="sr-only"> — {notificacao.nome_responsavel} (abre em outra aba)</span>
+                        {acaoManual && (
+                          <a
+                            className="btn btn-sm"
+                            href={acaoManual.href}
+                            target={acaoManual.href.startsWith("mailto:") ? undefined : "_blank"}
+                            rel="noopener noreferrer"
+                          >
+                            {acaoManual.rotulo}
+                            <span className="sr-only">
+                              {" "}
+                              — {notificacao.nome_responsavel}
+                              {acaoManual.href.startsWith("mailto:") ? " (abre o programa de e-mail)" : " (abre em outra aba)"}
+                            </span>
                           </a>
                         )}
                         {notificacao.status_notificacao !== "enviada" && (

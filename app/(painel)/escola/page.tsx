@@ -13,6 +13,8 @@ import { Modal } from "@/components/Modal";
 import { ModalAprovacao } from "@/components/ModalAprovacao";
 import { AbaAnoLetivo } from "@/components/AnoLetivo";
 import { AbaEnvioAutomatico } from "@/components/EnvioAutomatico";
+import { AbaPlano } from "@/components/PlanoDaEscola";
+import { escolaBloqueada, limiteDeContas, textoDoUsoDaEquipe } from "@/lib/plano";
 import { formatarData, formatarDataHora, iniciais } from "@/lib/format";
 import {
   PERIODOS_COM_HORARIO,
@@ -28,7 +30,7 @@ import {
   type TipoCalendario,
 } from "@/lib/types";
 
-type Aba = "escola" | "turmas" | "calendario" | "avisos" | "envio" | "equipe" | "ano";
+type Aba = "escola" | "turmas" | "calendario" | "avisos" | "envio" | "equipe" | "ano" | "plano";
 
 const ABAS: { id: Aba; rotulo: string; icone: string }[] = [
   { id: "escola", rotulo: "Escola", icone: "building" },
@@ -39,6 +41,7 @@ const ABAS: { id: Aba; rotulo: string; icone: string }[] = [
   { id: "equipe", rotulo: "Equipe", icone: "users" },
   // Só a gestão (a aba some para a coordenação).
   { id: "ano", rotulo: "Ano letivo", icone: "calendar" },
+  { id: "plano", rotulo: "Plano", icone: "shield" },
 ];
 
 const DIAS_DA_SEMANA = ["", "seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
@@ -48,12 +51,17 @@ const DIAS_DA_SEMANA = ["", "seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
  * SEDUC; o horário de cada turma e a tolerância decidem o que é entrada
  * atrasada e saída antecipada; o calendário diz quando há aula; as regras
  * de aviso dizem quando a família é avisada; e a equipe é quem acessa.
+ * Plano: o plano da escola e o pagamento.
  *
- * Toda a equipe vê; só a gestão altera (a API confere de novo).
+ * Toda a equipe vê; só a gestão altera (a API confere de novo). Com a
+ * escola bloqueada (sem plano pago), só o Plano abre: os dados da escola
+ * voltam quando ela pagar.
  */
 export default function EscolaPage() {
-  const { coordenacao } = useAuth();
-  const [aba, setAba] = useState<Aba>("escola");
+  const { coordenacao, plano } = useAuth();
+  const bloqueada = escolaBloqueada(plano);
+  const [abaEscolhida, setAba] = useState<Aba>("escola");
+  const aba: Aba = bloqueada ? "plano" : abaEscolhida;
   const [dados, setDados] = useState<DadosEscola | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ano, setAno] = useState<number | undefined>(undefined);
@@ -64,6 +72,7 @@ export default function EscolaPage() {
   }, []);
 
   const carregar = useCallback(async () => {
+    if (bloqueada) return;
     const resposta = await Api.configuracaoEscola(ano);
     if (resposta.sucesso && resposta.dados) {
       setDados(resposta.dados);
@@ -71,7 +80,7 @@ export default function EscolaPage() {
     } else {
       setErro(resposta.mensagem);
     }
-  }, [ano]);
+  }, [ano, bloqueada]);
 
   useEffect(() => {
     carregar();
@@ -89,14 +98,16 @@ export default function EscolaPage() {
       <Topbar
         titulo={dados?.escola.nome_escola ?? coordenacao?.nome_escola ?? "Escola"}
         subtitulo={
-          podeEditar
-            ? "Horários, calendário, regras de aviso e equipe da escola. Você faz parte da gestão."
-            : "Horários, calendário e regras da escola. Só a gestão altera."
+          bloqueada
+            ? "Escolha o plano e faça o pagamento para liberar o BioFrequência de novo."
+            : podeEditar
+              ? "Horários, calendário, regras de aviso, equipe e plano da escola. Você faz parte da gestão."
+              : "Horários, calendário, regras e plano da escola. Só a gestão altera."
         }
       />
 
       <div className="abas-conta" role="tablist" aria-label="Seções da escola">
-        {ABAS.filter((item) => item.id !== "ano" || podeEditar).map((item) => (
+        {ABAS.filter((item) => (bloqueada ? item.id === "plano" : item.id !== "ano" || podeEditar)).map((item) => (
           <button
             key={item.id}
             type="button"
@@ -111,16 +122,22 @@ export default function EscolaPage() {
         ))}
       </div>
 
-      {erro && <div className="error-block">{erro}</div>}
-      {!dados && !erro && <Esqueleto variante="cartoes" texto="Carregando a escola…" />}
+      {aba === "plano" && (
+        <div role="tabpanel" className="entrada-em-cascata" key="plano">
+          <AbaPlano />
+        </div>
+      )}
 
-      {dados && (
+      {aba !== "plano" && erro && <div className="error-block">{erro}</div>}
+      {aba !== "plano" && !dados && !erro && <Esqueleto variante="cartoes" texto="Carregando a escola…" />}
+
+      {aba !== "plano" && dados && (
         <div role="tabpanel" className="entrada-em-cascata" key={aba}>
           {aba === "escola" && <AbaDados dados={dados} podeEditar={podeEditar} aoMudar={carregar} />}
           {aba === "turmas" && <AbaTurmas dados={dados} podeEditar={podeEditar} aoMudar={carregar} />}
           {aba === "calendario" && <AbaCalendario dados={dados} podeEditar={podeEditar} aoMudar={carregar} trocarAno={setAno} />}
           {aba === "avisos" && <AbaAvisos dados={dados} podeEditar={podeEditar} aoMudar={carregar} />}
-          {aba === "envio" && <AbaEnvioAutomatico />}
+          {aba === "envio" && <AbaEnvioAutomatico irParaPlano={() => trocarAba("plano")} />}
           {aba === "equipe" && <AbaEquipe />}
           {aba === "ano" && podeEditar && <AbaAnoLetivo />}
         </div>
@@ -902,6 +919,9 @@ const ROTULOS_SITUACAO: Record<string, string> = {
 
 function AbaEquipe() {
   const { mostrarToast } = useToast();
+  const { plano } = useAuth();
+  // A mensagem do 409 "limite_de_contas" fica na tela até a próxima ação.
+  const [avisoDeLimite, setAvisoDeLimite] = useState<string | null>(null);
   const [equipe, setEquipe] = useState<MembroEquipe[]>([]);
   const [podeEditar, setPodeEditar] = useState(false);
   const [carregando, setCarregando] = useState(true);
@@ -936,6 +956,7 @@ function AbaEquipe() {
     setAcao(membro.id_coordenacao);
     const resposta = await Api.atualizarMembro(membro.id_coordenacao, nova);
     setAcao(null);
+    setAvisoDeLimite(limiteDeContas(resposta) ? resposta.mensagem : null);
     if (!resposta.sucesso) {
       mostrarToast(resposta.mensagem, true);
       return;
@@ -949,7 +970,10 @@ function AbaEquipe() {
     setAcao(membro.id_coordenacao);
     const resposta = await Api.atualizarMembro(membro.id_coordenacao, "aprovar", papel);
     setAcao(null);
+    const limite = limiteDeContas(resposta);
+    setAvisoDeLimite(limite ? resposta.mensagem : null);
     if (!resposta.sucesso) {
+      if (limite) setAprovando(null);
       mostrarToast(resposta.mensagem, true);
       return;
     }
@@ -958,12 +982,23 @@ function AbaEquipe() {
     carregar();
   }
 
+  const ativos = equipe.filter((membro) => membro.situacao === "ativo").length;
+
   return (
     <div className="panel">
       <div className="panel-head">
         <h2>Equipe da escola</h2>
         <span className="panel-meta">Quem se cadastra nesta escola aguarda a aprovação da gestão</span>
       </div>
+      {!carregando && textoDoUsoDaEquipe(ativos, plano?.limite_contas) && (
+        <p className="results-caption">{textoDoUsoDaEquipe(ativos, plano?.limite_contas)}.</p>
+      )}
+      {avisoDeLimite && (
+        <div className="aviso-plano aviso-plano--atencao" role="alert">
+          <Icon name="info" />
+          <span>{avisoDeLimite}</span>
+        </div>
+      )}
       {carregando ? (
         <Esqueleto variante="lista" texto="Carregando a equipe…" />
       ) : (

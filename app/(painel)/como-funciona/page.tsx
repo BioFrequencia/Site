@@ -68,7 +68,7 @@ const PAGINAS: Pagina[] = [
     icone: "bell",
     para: "As mensagens às famílias.",
     detalhe:
-      "Cada aviso automático: enviado, na fila ou com erro. Sem o envio automático configurado, a mensagem fica na fila com o link do WhatsApp pronto - é só clicar e enviar.",
+      "Cada aviso às famílias: enviado, na fila ou com erro. No plano Básico (ou sem envio automático), a mensagem fica na fila pronta para mandar: um clique abre o WhatsApp ou o e-mail com o texto preenchido.",
   },
   {
     href: "/acompanhamento",
@@ -90,7 +90,7 @@ const PAGINAS: Pagina[] = [
     icone: "building",
     para: "As regras da escola.",
     detalhe:
-      "Dados do catálogo da Secretaria da Educação, horário de cada turma, calendário (feriados automáticos e os dias próprios da escola), tolerância, limites de aviso e a equipe. Toda a equipe vê; só a gestão altera.",
+      "Dados do catálogo da Secretaria da Educação, horário de cada turma, calendário (feriados automáticos e os dias próprios da escola), tolerância, limites de aviso, a equipe e o plano da escola (Básico ou Pro). Toda a equipe vê; só a gestão altera e paga.",
   },
   {
     href: "/suporte",

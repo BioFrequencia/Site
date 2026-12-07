@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { credencialMascarada, remetenteLegivel, resumoCanaisDasEscolas, situacaoDoCanal } from "./envio.ts";
+import { credencialMascarada, remetenteLegivel, resumoCanaisDasEscolas, situacaoDoCanal, situacaoDoCanalNoPlano } from "./envio.ts";
 import type { CanalEnvio } from "./types.ts";
 
 const canal = (mudancas: Partial<CanalEnvio> = {}): CanalEnvio => ({
@@ -67,4 +67,17 @@ test("diagnóstico: quantas escolas têm canal próprio", () => {
   assert.equal(resumoCanaisDasEscolas({ escolas: 0, verificadas: 0, com_erro: 0 }), "Nenhuma escola com canal próprio: todas usam o do sistema.");
   assert.equal(resumoCanaisDasEscolas({ escolas: 1, verificadas: 1, com_erro: 0 }), "1 escola com canal próprio (1 conferido).");
   assert.equal(resumoCanaisDasEscolas({ escolas: 3, verificadas: 2, com_erro: 1 }), "3 escolas com canal próprio (2 conferidos, 1 com erro).");
+});
+
+test("plano sem envio automático: o canal da escola fica só guardado para o Pro", () => {
+  const semCanal = situacaoDoCanalNoPlano("email", null, true, false);
+  assert.equal(semCanal.texto, "Não configurado");
+  assert.doesNotMatch(semCanal.detalhe, /remetente do BioFrequência/);
+  const guardado = situacaoDoCanalNoPlano("whatsapp", canal({ verificado_em: "2026-11-01 08:00:00" }), true, false);
+  assert.equal(guardado.texto, "Guardado para o Pro");
+  assert.match(guardado.detalhe, /Notificações/);
+});
+
+test("plano com envio automático: o selo de sempre", () => {
+  assert.deepEqual(situacaoDoCanalNoPlano("email", null, true, true), situacaoDoCanal("email", null, true));
 });

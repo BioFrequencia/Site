@@ -1,10 +1,11 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Api } from "./api";
 import { tokenExpirado } from "./sessao";
-import type { Coordenacao } from "./types";
+import { planoBloqueado } from "./plano";
+import type { Coordenacao, PlanoDaConta } from "./types";
 
 interface AuthContextValue {
   coordenacao: Coordenacao | null;
@@ -14,6 +15,17 @@ interface AuthContextValue {
   logout: () => void;
   /** Depois de editar o perfil: troca nome, e-mail ou escola sem sair da conta. */
   atualizarCoordenacao: (mudancas: Partial<Omit<Coordenacao, "id_coordenacao">>) => void;
+  /**
+   * O plano da escola (conta/perfil.php): null para a equipe do sistema, a
+   * API antiga ou se não deu para ler - aí nada é bloqueado aqui (a API
+   * bloqueia do mesmo jeito).
+   */
+  plano: PlanoDaConta | null;
+  /** false enquanto o plano da conta que entrou ainda está sendo lido. */
+  planoConferido: boolean;
+  /** Depois de assinar, trocar ou cancelar: o plano novo, sem ler o perfil de novo. */
+  atualizarPlano: (plano: PlanoDaConta) => void;
+  recarregarPlano: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -38,6 +50,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [carregando, setCarregando] = useState(true);
   const router = useRouter();
   const jaExpirou = useRef(false);
+  const [plano, setPlano] = useState<PlanoDaConta | null>(null);
+  // Conta da qual o plano já foi lido (outra conta no mesmo navegador lê de novo).
+  const [planoDaConta, setPlanoDaConta] = useState<number | null>(null);
+  const idConta = coordenacao?.id_coordenacao ?? null;
+  const equipeDoSistema = !!coordenacao?.administrador;
+
+  const recarregarPlano = useCallback(async () => {
+    if (idConta === null || equipeDoSistema) return;
+    const resposta = await Api.perfil({ segundoPlano: true });
+    if (resposta.naoAutenticado) return;
+    // Sem resposta (rede), fica o que já se sabia.
+    if (resposta.sucesso) setPlano(resposta.dados?.plano ?? null);
+    setPlanoDaConta(idConta);
+  }, [idConta, equipeDoSistema]);
+
+  // Depois de entrar (ou ao abrir o site já logado), antes de mostrar o
+  // painel: a escola bloqueada vai direto para o plano ou para o aviso.
+  useEffect(() => {
+    if (idConta === null || equipeDoSistema) return;
+    void recarregarPlano();
+  }, [idConta, equipeDoSistema, recarregarPlano]);
+
+  // Voltando para a aba (ex.: depois de pagar na página do Asaas), o plano é lido de novo.
+  useEffect(() => {
+    if (idConta === null || equipeDoSistema) return;
+    function aoVoltar() {
+      if (document.visibilityState === "visible") void recarregarPlano();
+    }
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => document.removeEventListener("visibilitychange", aoVoltar);
+  }, [idConta, equipeDoSistema, recarregarPlano]);
+
+  // Qualquer chamada que receba o 403 da escola bloqueada: bloqueia já e confere no perfil.
+  useEffect(() => {
+    Api.definirCallbackAssinaturaNecessaria((dados, mensagem) => {
+      setPlano((atual) => planoBloqueado(atual, dados, mensagem));
+      void recarregarPlano();
+    });
+    return () => Api.definirCallbackAssinaturaNecessaria(null);
+  }, [recarregarPlano]);
 
   useEffect(() => {
     // Sem a checagem do "exp", uma sessão de ontem abria o painel com o
@@ -60,6 +112,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void Api.sair();
     Api.encerrarSessao();
     setCoordenacao(null);
+    setPlano(null);
+    setPlanoDaConta(null);
     router.replace("/login");
   }
 
@@ -83,6 +137,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       jaExpirou.current = true;
       Api.encerrarSessao();
       setCoordenacao(null);
+      setPlano(null);
+      setPlanoDaConta(null);
       router.replace("/login?motivo=expirada");
     }
     Api.definirCallbackSessaoExpirada(expirar);
@@ -109,7 +165,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ coordenacao, carregando, autenticado: !!coordenacao, login, logout, atualizarCoordenacao }}
+      value={{
+        coordenacao,
+        carregando,
+        autenticado: !!coordenacao,
+        login,
+        logout,
+        atualizarCoordenacao,
+        plano: equipeDoSistema ? null : plano,
+        planoConferido: idConta === null || equipeDoSistema || planoDaConta === idConta,
+        atualizarPlano: setPlano,
+        recarregarPlano,
+      }}
     >
       {children}
     </AuthContext.Provider>

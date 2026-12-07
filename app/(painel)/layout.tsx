@@ -11,12 +11,14 @@ import { Carregando } from "@/components/Carregando";
 import { tocarSom } from "@/lib/sons";
 import { telaPermitida } from "@/lib/equipe";
 import { CONTADORES_ZERADOS, temNovidade, type Contadores } from "@/lib/contadores";
+import { destinoDoAcesso, escolaBloqueada, TELA_DO_PLANO } from "@/lib/plano";
+import { AvisoDoPlano, EscolaBloqueada } from "@/components/AvisoDoPlano";
 
 // Os contadores do menu se atualizam sozinhos: sem a barra de carregamento.
 const SEGUNDO_PLANO = { segundoPlano: true };
 
 export default function PainelLayout({ children }: { children: ReactNode }) {
-  const { autenticado, carregando, coordenacao } = useAuth();
+  const { autenticado, carregando, coordenacao, plano, planoConferido } = useAuth();
   const router = useRouter();
   const caminho = usePathname();
   const [contadores, setContadores] = useState<Contadores>(CONTADORES_ZERADOS);
@@ -47,8 +49,17 @@ export default function PainelLayout({ children }: { children: ReactNode }) {
     if (foraDaConta) router.replace("/admin");
   }, [foraDaConta, router]);
 
+  // Escola sem plano pago (cobrança ligada): a gestão vai para o plano,
+  // para escolher e pagar; o resto da equipe vê o aviso para falar com ela.
+  const destino = destinoDoAcesso(plano, coordenacao, caminho);
   useEffect(() => {
-    if (!autenticado) return;
+    if (autenticado && planoConferido && destino === "plano") router.replace(TELA_DO_PLANO);
+  }, [autenticado, planoConferido, destino, router]);
+  const bloqueada = escolaBloqueada(plano);
+
+  useEffect(() => {
+    // A escola bloqueada não tem contadores (a API responderia 403 a cada consulta).
+    if (!autenticado || bloqueada) return;
 
     let ativo = true;
     async function carregarContadores() {
@@ -87,13 +98,22 @@ export default function PainelLayout({ children }: { children: ReactNode }) {
       ativo = false;
       clearInterval(intervalo);
     };
-  }, [autenticado, gestao, equipeDoSistema]);
+  }, [autenticado, gestao, equipeDoSistema, bloqueada]);
 
   if (carregando || !autenticado) {
     return <Carregando tela texto="Conferindo a sua sessão…" />;
   }
   if (foraDaConta) {
     return <Carregando tela texto="Abrindo a Administração…" />;
+  }
+  if (!planoConferido) {
+    return <Carregando tela texto="Conferindo o plano da escola…" />;
+  }
+  if (destino === "plano") {
+    return <Carregando tela texto="Abrindo o plano da escola…" />;
+  }
+  if (destino === "bloqueado") {
+    return <EscolaBloqueada />;
   }
 
   return (
@@ -105,7 +125,10 @@ export default function PainelLayout({ children }: { children: ReactNode }) {
       <BarraProgresso />
       <Sidebar contadores={contadores} />
       <main className="main" id="conteudo" tabIndex={-1}>
-        <div className="view">{children}</div>
+        <div className="view">
+          <AvisoDoPlano />
+          {children}
+        </div>
       </main>
       <BuscaRapida />
     </div>
