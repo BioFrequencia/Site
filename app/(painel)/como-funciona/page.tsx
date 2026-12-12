@@ -241,7 +241,7 @@ export default function ComoFuncionaPage() {
               </div>
             </dl>
             <p className="results-caption">
-              Cada conta é de uma escola, escolhida no cadastro entre as escolas estaduais de São Paulo. Quem se cadastra confirma o
+              Cada conta é de uma escola, escolhida no cadastro no catálogo da Secretaria da Educação de São Paulo. Quem se cadastra confirma o
               e-mail pelo link que recebe e espera a aprovação - da gestão da escola ou, se a escola ainda não usa o sistema, da
               equipe do BioFrequência. Alunos e responsáveis de uma escola nunca aparecem para outra.
             </p>
