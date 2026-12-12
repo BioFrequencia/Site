@@ -52,8 +52,11 @@ import type {
   ChamadoSuporte,
   CheckinPendente,
   Coordenacao,
+  PedidoAoAssistente,
   PedidoDeAssinatura,
   PerfilConta,
+  RespostaDoAssistente,
+  SituacaoDoAssistente,
   PlanoEscola,
   SituacaoDoPlano,
   PreferenciasApi,
@@ -682,6 +685,11 @@ export const Api = {
   assinarPlano: (pedido: PedidoDeAssinatura) => post<SituacaoDoPlano>("assinatura/assinar.php", { ...pedido }),
   trocarPlano: (plano: PlanoEscola) => post<SituacaoDoPlano>("assinatura/trocarPlano.php", { plano }),
   cancelarAssinatura: () => post<SituacaoDoPlano>("assinatura/cancelar.php", {}),
+
+  // Assistente BioFrequência (IA do plano Pro): qualquer conta da equipe.
+  // Os erros (403 do Pro, 429 do limite do dia, 503 da IA) vêm em dados (FalhaDoAssistente).
+  situacaoDoAssistente: () => post<SituacaoDoAssistente>("ia/situacao.php", {}),
+  perguntarAoAssistente: (pedido: PedidoAoAssistente) => post<RespostaDoAssistente>("ia/perguntar.php", { ...pedido }),
 
   // Suporte
   abrirChamado: (categoria: CategoriaChamado, assunto: string, mensagem: string) =>

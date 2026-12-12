@@ -108,7 +108,7 @@ test("a situação completa vira o resumo do perfil", () => {
     plano_pendente: null,
     ciclo: "anual",
     limite_contas: 15,
-    recursos: { envio_automatico: true, software_desktop: true },
+    recursos: { envio_automatico: true, software_desktop: true, assistente_ia: true },
     motivo_envio_manual: null,
     vencimento: null,
     pago_ate: "2027-01-07",
@@ -121,6 +121,7 @@ test("a situação completa vira o resumo do perfil", () => {
   assert.equal(resumo.plano_efetivo, "pro");
   assert.equal(resumo.ciclo, "anual");
   assert.equal(resumo.software_desktop, true);
+  assert.equal(resumo.assistente_ia, true);
   assert.equal(resumo.limite_contas, 15);
   assert.equal("planos" in resumo, false);
 });
@@ -234,7 +235,7 @@ test("preços por ciclo vêm da API, com o padrão novo se ela não mandar", () 
 test("os textos dos planos vêm da API; sem eles, os de sempre", () => {
   assert.deepEqual(textosDoPlano(PLANOS_DA_API, "pro"), ["Tudo do Básico", "Assistente com IA (em breve)"]);
   assert.deepEqual(textosDoPlano([], "pro"), RECURSOS_DOS_PLANOS.pro);
-  assert.ok(RECURSOS_DOS_PLANOS.pro.some((texto) => /Assistente com IA \(em breve\)/.test(texto)));
+  assert.ok(RECURSOS_DOS_PLANOS.pro.some((texto) => /Assistente com IA para relatórios/.test(texto)));
   assert.ok(RECURSOS_DOS_PLANOS.basico.some((texto) => /Até 5 contas/.test(texto)));
 });
 

@@ -51,6 +51,7 @@ export const GRUPOS: { titulo: string; itens: Item[] }[] = [
       { href: "/notificacoes", label: "Notificações", icone: "bell", badge: "notificacoes" },
       { href: "/acompanhamento", label: "Acompanhamento", icone: "clipboardText" },
       { href: "/relatorios", label: "Relatórios", icone: "fileText" },
+      { href: "/assistente", label: "Assistente", icone: "chat" },
     ],
   },
   {

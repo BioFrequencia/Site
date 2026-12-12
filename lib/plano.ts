@@ -36,7 +36,7 @@ export const RECURSOS_DOS_PLANOS: Record<PlanoEscola, string[]> = {
     "Envio automático de e-mail e WhatsApp às famílias: cada registro, alertas e resumo semanal ou mensal",
     "Software desktop para Windows",
     "Até 15 contas na equipe",
-    "Assistente com IA (em breve)",
+    "Assistente com IA para relatórios",
   ],
 };
 
@@ -211,6 +211,7 @@ export function planoDaSituacao(situacao: SituacaoDoPlano): PlanoDaConta {
     pode_gerenciar: situacao.pode_gerenciar,
     ciclo: situacao.ciclo ?? null,
     software_desktop: situacao.recursos.software_desktop ?? situacao.plano_efetivo === "pro",
+    assistente_ia: situacao.recursos.assistente_ia ?? situacao.plano_efetivo === "pro",
     limite_contas: situacao.limite_contas ?? null,
   };
 }

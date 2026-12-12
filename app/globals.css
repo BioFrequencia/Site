@@ -6826,3 +6826,89 @@ button.card-resumo .card-resumo-rotulo {
 .envio-avancado[open] > summary {
   margin-bottom: 12px;
 }
+
+/* Assistente (IA do plano Pro): a conversa e a caixa da pergunta. A
+   resposta é texto simples: as quebras de linha aparecem como vieram. */
+.assistente-conversa {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0 0 16px;
+  padding: 0;
+}
+.assistente-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.assistente-item .error-block {
+  margin-bottom: 0;
+}
+.assistente-pergunta {
+  align-self: flex-end;
+  max-width: min(85%, 64ch);
+  padding: 10px 14px;
+  border-radius: var(--raio-painel);
+  background: var(--cor-destaque-leve);
+  border: 1px solid var(--cor-destaque-fundo);
+  color: var(--cor-texto);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.assistente-contexto {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--cor-texto-suave);
+}
+.assistente-resposta {
+  padding: 14px 16px;
+  border-radius: var(--raio-painel);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+}
+.assistente-resposta-texto {
+  max-width: 75ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--cor-texto);
+}
+.assistente-aviso {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--cor-texto-suave);
+}
+.assistente-pensando {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--cor-texto-suave);
+}
+.assistente-pensando svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.assistente-form-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 10px;
+}
+.assistente-sugestoes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+}
+.assistente-sugestoes .filter-pill {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 14px;
+  text-align: left;
+}
