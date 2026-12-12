@@ -128,7 +128,7 @@ export default function CadastroPage() {
           <Logo tamanho={56} className="logo-sobre-indigo auth-logo" />
           <h1>Crie a conta da sua coordenação</h1>
           <p>
-            Escolha a sua escola entre as 5.795 escolas estaduais de São Paulo e confirme o seu e-mail. Depois, a gestão da escola
+            Escolha a sua escola no catálogo da Secretaria da Educação de São Paulo e confirme o seu e-mail. Depois, a gestão da escola
             libera o seu acesso - ou a equipe do BioFrequência, se a escola ainda não usa o sistema. Os alunos e os responsáveis
             de uma escola nunca aparecem para outra.
           </p>

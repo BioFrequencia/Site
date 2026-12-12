@@ -1268,11 +1268,14 @@ export interface PlanoDaConta {
   software_desktop?: boolean;
   /** Contas ativas que a equipe pode ter; null: cobrança desligada (sem limite). */
   limite_contas?: number | null;
+  /** Migração 022 (API antiga: ausente). */
+  assistente_ia?: boolean;
 }
 
 export interface RecursosDoPlano {
   envio_automatico: boolean;
   software_desktop?: boolean;
+  assistente_ia?: boolean;
 }
 
 export interface OpcaoDePlano {
@@ -1388,4 +1391,56 @@ export interface AjusteDeAssinatura {
   plano?: PlanoEscola;
   pago_ate?: string;
   observacao?: string;
+}
+
+// ---------------------------------------------------------------- assistente com IA
+// ia/situacao.php e ia/perguntar.php (migração 022 da API, plano Pro).
+
+export type MotivoAssistenteIndisponivel = "ia_desligada" | "recurso_do_plano_pro" | "limite_diario";
+
+export interface SituacaoDoAssistente {
+  disponivel: boolean;
+  motivo: MotivoAssistenteIndisponivel | null;
+  /** O texto pronto para quem não pode perguntar agora; null quando disponível. */
+  mensagem: string | null;
+  perguntas_restantes_hoje: number;
+  limite_diario: number;
+  pode_gerenciar: boolean;
+  /** Perguntas de exemplo. */
+  sugestoes: string[];
+}
+
+/** Datas em AAAA-MM-DD, no calendário da escola. */
+export interface PeriodoDaPergunta {
+  inicio: string;
+  fim: string;
+}
+
+export interface PedidoAoAssistente {
+  pergunta: string;
+  /** Sem ele, os últimos 30 dias. */
+  periodo?: PeriodoDaPergunta;
+  id_turma?: number | null;
+}
+
+export interface RespostaDoAssistente {
+  /** Texto simples, já com os nomes dos alunos. */
+  resposta: string;
+  periodo: PeriodoDaPergunta;
+  periodo_anterior: PeriodoDaPergunta;
+  id_turma: number | null;
+  turma: string | null;
+  perguntas_restantes_hoje: number;
+  aviso: string;
+}
+
+/** dados dos erros de ia/perguntar.php (422, 403, 429 e 503). */
+export interface FalhaDoAssistente {
+  codigo?: "ia_indisponivel" | "recurso_do_plano_pro" | "limite_diario_ia";
+  motivo?: "ia_desligada" | "provedor" | "limite_do_provedor";
+  campo?: "pergunta" | "periodo" | "id_turma";
+  recurso?: string;
+  pode_gerenciar?: boolean;
+  limite?: number;
+  perguntas_restantes_hoje?: number;
 }
