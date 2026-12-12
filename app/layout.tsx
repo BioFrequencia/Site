@@ -6,6 +6,7 @@ import { SCRIPT_TEMA } from "@/lib/tema";
 import { AplicarTema } from "@/components/AplicarTema";
 import { ToastProvider } from "@/components/Toast";
 import { PreferenciasProvider } from "@/components/Preferencias";
+import { VLibras } from "@/components/VLibras";
 
 // IBM Plex Sans em todas as telas internas: boa leitura em tamanhos
 // pequenos, acentos bem desenhados e números de largura fixa nas tabelas.
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <PreferenciasProvider>{children}</PreferenciasProvider>
           </ToastProvider>
         </AuthProvider>
+        <VLibras />
       </body>
     </html>
   );
