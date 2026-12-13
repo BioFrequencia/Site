@@ -2,9 +2,10 @@
 //
 // O dono do sistema não quer que o botão de baixar leve a escola para o
 // GitHub. Por isso o build (script "prebuild": scripts/baixar-versoes.mjs)
-// baixa o APK e o instalador do desktop para public/downloads/ e descreve
-// o que conseguiu em public/downloads/versoes.json; a página lê esse
-// arquivo no build e só mostra o link do que realmente foi baixado.
+// baixa os APKs e o instalador do desktop da última release vX.Y.Z de cada
+// repositório para public/downloads/ e descreve o que conseguiu em
+// public/downloads/versoes.json; a página lê esse arquivo no build e só
+// mostra o link do que realmente foi baixado.
 //
 // Funções puras, sem fs/rede, usadas pelo script e pela página e testadas
 // com node --test (lib/downloads.test.ts). O script importa este arquivo
@@ -16,6 +17,7 @@ export type ItemDownload = {
   arquivo: string;
   /** Tamanho em bytes. */
   tamanho: number;
+  /** "v2.1.0"; null quando o arquivo não veio de uma release vX.Y.Z. */
   versao: string | null;
   /** Data ISO de publicação da versão, quando a origem informa. */
   publicado_em: string | null;
@@ -26,6 +28,8 @@ export type ItemDownload = {
 export type VersoesDownloads = {
   app: ItemDownload | null;
   desktop: ItemDownload | null;
+  /** App dos responsáveis (BioFrequência Família). */
+  familia: ItemDownload | null;
   gerado_em: string | null;
 };
 
@@ -43,6 +47,8 @@ export type ReleaseGitHub = {
   name?: string | null;
   body?: string | null;
   published_at?: string | null;
+  draft?: boolean;
+  prerelease?: boolean;
   assets: AssetRelease[];
 };
 
@@ -55,8 +61,9 @@ export type ReleaseGitHub = {
 export const LIMITE_ARQUIVO_BYTES = 100 * 1000 * 1000;
 
 export const NOME_APK = "biofrequencia.apk";
+export const NOME_APK_FAMILIA = "biofrequencia-familia.apk";
 
-export const VERSOES_VAZIAS: VersoesDownloads = { app: null, desktop: null, gerado_em: null };
+export const VERSOES_VAZIAS: VersoesDownloads = { app: null, desktop: null, familia: null, gerado_em: null };
 
 export function excedeLimite(tamanho: number, limite: number = LIMITE_ARQUIVO_BYTES): boolean {
   return !Number.isFinite(tamanho) || tamanho > limite;
@@ -82,10 +89,21 @@ function extensao(nome: string): string {
   return ponto < 0 ? "" : nome.slice(ponto + 1).toLowerCase();
 }
 
-/** O APK da release: o de nome fixo que o workflow do App publica, ou o primeiro .apk. */
+/**
+ * O APK da release: o de nome fixo (biofrequencia.apk), o mesmo nome com a
+ * versão (biofrequencia-v2.1.0.apk) ou, sem nenhum dos dois, o primeiro .apk.
+ */
 export function escolherAssetApk(release: ReleaseGitHub, nome: string = NOME_APK): AssetRelease | null {
   const apks = release.assets.filter((a) => extensao(a.name) === "apk");
-  return apks.find((a) => a.name.toLowerCase() === nome.toLowerCase()) ?? apks[0] ?? null;
+  const fixo = nome.toLowerCase();
+  const versao = versaoSemver(release.tag_name);
+  const comVersao = versao ? fixo.replace(/\.apk$/, `-${versao}.apk`) : null;
+  return (
+    apks.find((a) => a.name.toLowerCase() === fixo) ??
+    apks.find((a) => a.name.toLowerCase() === comVersao) ??
+    apks[0] ??
+    null
+  );
 }
 
 /** Pelo nome, se o .exe é um instalador ("setup"/"instalador") e não o programa em si. */
@@ -99,16 +117,42 @@ export function escolherAssetDesktop(release: ReleaseGitHub): AssetRelease | nul
   return exes.find((a) => ehInstalador(a.name)) ?? exes[0] ?? null;
 }
 
+const SEMVER = /^v?(\d+)\.(\d+)\.(\d+)$/;
+
+/** "v2.1.0" para as tags v2.1.0 ou 2.1.0; null para qualquer outra (pré-versões incluídas). */
+export function versaoSemver(tag: string | null | undefined): string | null {
+  const partes = SEMVER.exec((tag ?? "").trim());
+  return partes ? `v${Number(partes[1])}.${Number(partes[2])}.${Number(partes[3])}` : null;
+}
+
+/** Negativo, zero ou positivo, como no sort: compara "v2.10.0" e "v2.9.1" pelos números. */
+export function compararVersoes(a: string, b: string): number {
+  const na = a.slice(1).split(".").map(Number);
+  const nb = b.slice(1).split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if (na[i] !== nb[i]) return na[i] - nb[i];
+  }
+  return 0;
+}
+
 /**
- * Versão mostrada na página: a tag quando é um número de versão (v1.2.0);
- * senão o "versionCode N" que o workflow do App escreve na descrição da
- * release fixa "app-mais-recente".
+ * A maior release vX.Y.Z publicada da lista da API (GET /releases), sem
+ * rascunhos nem pré-versões. Pela versão, não pela data: uma correção da
+ * v2.0.x publicada depois da v2.1.0 não toma o lugar dela.
  */
-export function versaoDaRelease(release: Pick<ReleaseGitHub, "tag_name" | "body">): string | null {
-  const tag = (release.tag_name ?? "").trim();
-  if (/^v?\d+(\.\d+)+([-+.][0-9A-Za-z.-]+)?$/.test(tag)) return tag;
-  const build = /versionCode\s+(\d+)/i.exec(release.body ?? "");
-  return build ? `build ${build[1]}` : null;
+export function ultimaReleaseSemver<T extends ReleaseGitHub>(releases: readonly T[]): T | null {
+  let melhor: { release: T; versao: string } | null = null;
+  for (const release of releases) {
+    if (!release || release.draft || release.prerelease) continue;
+    const versao = versaoSemver(release.tag_name);
+    if (versao && (!melhor || compararVersoes(versao, melhor.versao) > 0)) melhor = { release, versao };
+  }
+  return melhor?.release ?? null;
+}
+
+/** Versão mostrada na página: "v2.1.0" quando a tag segue vX.Y.Z; senão nenhuma. */
+export function versaoDaRelease(release: Pick<ReleaseGitHub, "tag_name">): string | null {
+  return versaoSemver(release.tag_name);
 }
 
 /**
@@ -179,6 +223,7 @@ export function lerVersoes(dados: unknown): VersoesDownloads {
   return {
     app: lerItem(d.app, "apk"),
     desktop: lerItem(d.desktop, "exe"),
+    familia: lerItem(d.familia, "apk"),
     gerado_em: typeof d.gerado_em === "string" ? d.gerado_em : null,
   };
 }

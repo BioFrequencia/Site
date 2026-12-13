@@ -111,9 +111,16 @@ Expo neste ambiente).
 
 ## Downloads (`/downloads`)
 
-Página pública (sem login). O APK do app e o `.exe` do software desktop
-são servidos **pelo próprio site** (`/downloads/<arquivo>`): nenhum botão
-leva a escola para o GitHub.
+Página pública (sem login). O APK do app de biometria, o APK do app dos
+responsáveis (BioFrequência Família, plano Pro) e o `.exe` do software
+desktop são servidos **pelo próprio site** (`/downloads/<arquivo>`):
+nenhum botão leva a escola para o GitHub. Cada card mostra a versão
+(`v2.1.0`) e a data da release de onde o arquivo veio.
+
+**De qual release.** De cada repositório vale a **maior release `vX.Y.Z`
+publicada** (pela versão, não pela data; rascunhos, pré-versões como
+`v3.0.0-rc.1` e tags fora do padrão são ignorados). As releases são
+criadas pelo workflow de cada app ao receber uma tag `v*`.
 
 **Como os arquivos chegam ao site.** O `npm run build` roda antes o
 `prebuild` (`scripts/baixar-versoes.mjs`) — por isso o Build Command da
@@ -121,22 +128,27 @@ Vercel deve continuar o padrão (`npm run build`), não `next build` direto.
 O script:
 
 1. apaga o que houver em `public/downloads/` (menos o `.gitkeep`);
-2. baixa o APK da release fixa `app-mais-recente` do repositório
-   **BioFrequencia/App** (`biofrequencia.apk`, republicada pelo workflow
-   do App a cada push na master). A versão e a data vêm da API do GitHub;
-   se a API não responder (o limite sem token é de 60 consultas por hora
-   por IP, dividido com outros builds), baixa pelo endereço fixo da
-   release, sem a versão;
+2. baixa o APK do app de biometria (**BioFrequencia/App**), gravado como
+   `biofrequencia.apk`: o asset `biofrequencia.apk` ou
+   `biofrequencia-vX.Y.Z.apk` da última release `vX.Y.Z`. Enquanto o App
+   não tiver nenhuma (ou se a API do GitHub não responder — o limite sem
+   token é de 60 consultas por hora por IP), usa a antiga release fixa
+   `app-mais-recente`, e o card fica **sem versão**;
 3. baixa o `.exe` do desktop: de `DESKTOP_DOWNLOAD_URL`, se definida;
-   senão, da última Release de `DESKTOP_RELEASE_REPO` (prefere um
+   senão, da última release `vX.Y.Z` de `DESKTOP_RELEASE_REPO` (prefere um
    instalador, "setup"/"instalador" no nome, se houver mais de um `.exe`);
-4. grava `public/downloads/versoes.json`, lido pela página no build:
+4. baixa o APK do app Família (**BioFrequencia/FamilyApp**), gravado como
+   `biofrequencia-familia.apk`, da última release `vX.Y.Z` (asset
+   `biofrequencia-familia.apk` ou `biofrequencia-familia-vX.Y.Z.apk`). Sem
+   nenhuma release ainda, o card mostra "Em breve";
+5. grava `public/downloads/versoes.json`, lido pela página no build:
 
    ```json
    {
-     "app": { "arquivo": "biofrequencia.apk", "tamanho": 62247452, "versao": "build 87",
+     "app": { "arquivo": "biofrequencia.apk", "tamanho": 62247452, "versao": "v2.1.0",
               "publicado_em": "2026-11-24T20:36:54Z", "sha256": "df9d80…" },
      "desktop": null,
+     "familia": null,
      "gerado_em": "2026-11-29T16:20:26.062Z"
    }
    ```
@@ -151,7 +163,7 @@ sem link. Os binários estão no `.gitignore` e nunca vão para o Git.
 |---|---|
 | `DESKTOP_DOWNLOAD_URL` | Opcional. Endereço direto (`https://`) do `.exe` do desktop; tem prioridade sobre as Releases. Sem HTTPS o item fica `null`. O token **não** é enviado para ele. |
 | `DESKTOP_RELEASE_REPO` | Opcional. Repositório `dono/nome` com as Releases do desktop. Padrão: `BioFrequencia/SoftwareDesktop`. |
-| `GITHUB_TOKEN_DOWNLOADS` | Necessário enquanto o SoftwareDesktop for **privado**. Token só de leitura (fine-grained, *Contents: Read-only* no repositório do desktop). Também evita o limite de consultas da API. |
+| `GITHUB_TOKEN_DOWNLOADS` | Necessário enquanto o SoftwareDesktop e o FamilyApp forem **privados**. Token só de leitura (fine-grained, *Contents: Read-only* nos repositórios SoftwareDesktop, FamilyApp e App). Também evita o limite de consultas da API. |
 
 O `GITHUB_TOKEN_DOWNLOADS` precisa ser criado e cadastrado **na Vercel
 pelo dono do repositório** (Production e Preview, marcado como
@@ -169,7 +181,7 @@ deploy. Cada download conta na transferência de dados do plano da Vercel
 
 Para testar localmente, `npm run build` (ou só
 `node scripts/baixar-versoes.mjs`) preenche `public/downloads/`; sem ele,
-`npm run dev` mostra os dois cards como "Em breve".
+`npm run dev` mostra os três cards como "Em breve".
 
 Para quem está logado, a barra mostra "Voltar ao painel" (a página é
 aberta também pelo menu do painel).

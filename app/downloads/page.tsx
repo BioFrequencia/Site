@@ -3,7 +3,7 @@ import path from "node:path";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { NavPublica } from "@/components/NavPublica";
-import { VERSOES_VAZIAS, ehInstalador, formatarTamanho,lerVersoes, urlDoDownload, type ItemDownload } from "@/lib/downloads";
+import { VERSOES_VAZIAS, ehInstalador, formatarTamanho, lerVersoes, urlDoDownload, type ItemDownload } from "@/lib/downloads";
 import { formatarData } from "@/lib/format";
 
 export const metadata = {
@@ -11,8 +11,8 @@ export const metadata = {
 };
 
 // Os arquivos são servidos pelo próprio site: o "prebuild"
-// (scripts/baixar-versoes.mjs) baixa o APK e o .exe para public/downloads/
-// e descreve o que conseguiu no versoes.json, lido aqui uma vez, no build.
+// (scripts/baixar-versoes.mjs) baixa os APKs e o .exe da última release
+// vX.Y.Z de cada repositório para public/downloads/ e descreve o que conseguiu no versoes.json, lido aqui uma vez, no build.
 // O que não foi baixado aparece como "Em breve" - nunca um link para o
 // GitHub nem um link quebrado.
 function carregarVersoes() {
@@ -66,7 +66,7 @@ function BotaoIndisponivel() {
 }
 
 export default function DownloadsPage() {
-  const { app, desktop } = VERSOES;
+  const { app, desktop, familia } = VERSOES;
 
   return (
     <>
@@ -74,10 +74,11 @@ export default function DownloadsPage() {
 
       <main className="downloads-shell">
         <header className="downloads-header">
-          <h1>Baixe o software e o app</h1>
+          <h1>Baixe o software e os apps</h1>
           <p>
-            Além do painel web, o BioFrequência tem um software desktop (Windows) para a coordenação e um
-            app de celular para o check-in biométrico do aluno.
+            Além do painel web, o BioFrequência tem um software desktop (Windows) para a coordenação, um
+            app de celular para o check-in biométrico do aluno e o app BioFrequência Família para os
+            responsáveis.
           </p>
         </header>
 
@@ -125,8 +126,7 @@ export default function DownloadsPage() {
             </h2>
             <p>
               Para os tablets e celulares da coordenação: cadastra a biometria facial dos alunos e
-              registra a presença sozinho ao reconhecê-los na entrada. O arquivo abaixo é gerado
-              automaticamente a cada atualização do sistema — é sempre a versão mais recente.
+              registra a presença sozinho ao reconhecê-los na entrada.
             </p>
             {app ? (
               <>
@@ -143,6 +143,35 @@ export default function DownloadsPage() {
               <>
                 <BotaoIndisponivel />
                 <p className="download-nota">O APK volta a aparecer aqui na próxima atualização do site.</p>
+              </>
+            )}
+          </section>
+
+          <section className="download-card" aria-labelledby="download-familia">
+            <h2 id="download-familia">
+              <Icon name="smartphone" />
+              BioFrequência Família (Android)
+              {!familia && <span className="selo-em-breve">Em breve</span>}
+            </h2>
+            <p>
+              App para os responsáveis acompanharem as entradas, as saídas e os avisos dos filhos.
+              Disponível para as escolas do plano Pro.
+            </p>
+            {familia ? (
+              <>
+                <DetalhesDownload item={familia} />
+                <a href={urlDoDownload(familia)} download className="btn btn-primary">
+                  <Icon name="download" /> Baixar o app Família
+                </a>
+                <p className="download-nota">
+                  Para instalar, o celular precisa permitir aplicativos de fora da Play Store:
+                  Ajustes &rsaquo; Segurança &rsaquo; Instalar apps desconhecidos.
+                </p>
+              </>
+            ) : (
+              <>
+                <BotaoIndisponivel />
+                <p className="download-nota">O app aparece aqui assim que a primeira versão for publicada.</p>
               </>
             )}
           </section>

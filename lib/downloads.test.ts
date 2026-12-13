@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   LIMITE_ARQUIVO_BYTES,
   NOME_APK,
+  NOME_APK_FAMILIA,
+  compararVersoes,
   ehInstalador,
   enderecoDownloadPermitido,
   escolherAssetApk,
@@ -12,8 +14,10 @@ import {
   lerVersoes,
   nomeArquivoDaUrl,
   nomeArquivoSeguro,
+  ultimaReleaseSemver,
   urlDoDownload,
   versaoDaRelease,
+  versaoSemver,
   type AssetRelease,
   type ReleaseGitHub,
 } from "./downloads.ts";
@@ -52,9 +56,14 @@ test("arquivo acima do limite da Vercel é pulado (null), nunca reprova o build"
   assert.equal(excedeLimite(11, 10), true);
 });
 
-test("APK: o de nome fixo publicado pelo workflow do App, ou o primeiro .apk", () => {
+test("APK: o de nome fixo, o mesmo nome com a versão, ou o primeiro .apk", () => {
   const fixo = asset(NOME_APK);
   assert.equal(escolherAssetApk(release([asset("outro.apk"), fixo, asset("notas.txt")])), fixo);
+  const comVersao = asset("biofrequencia-v2.1.0.apk");
+  assert.equal(escolherAssetApk(release([asset("outro.apk"), comVersao], "v2.1.0")), comVersao);
+  const familia = asset("BioFrequencia-Familia-v1.0.0.apk");
+  assert.equal(escolherAssetApk(release([asset("outro.apk"), familia], "v1.0.0"), NOME_APK_FAMILIA), familia);
+  assert.equal(escolherAssetApk(release([asset(NOME_APK_FAMILIA)], "v1.0.0"), NOME_APK_FAMILIA)?.name, NOME_APK_FAMILIA);
   assert.equal(escolherAssetApk(release([asset("notas.txt"), asset("App-Release.APK")]))?.name, "App-Release.APK");
   assert.equal(escolherAssetApk(release([asset("notas.txt")])), null);
   assert.equal(escolherAssetApk(release([])), null);
@@ -72,15 +81,38 @@ test("instalador ou programa avulso, pelo nome do .exe (muda o texto do card)", 
   assert.equal(ehInstalador("BioFrequencia.exe"), false);
 });
 
-test("versão: tag numérica, ou o versionCode da release fixa do App", () => {
-  assert.equal(versaoDaRelease({ tag_name: "v1.2.0", body: null }), "v1.2.0");
-  assert.equal(versaoDaRelease({ tag_name: "2.0.1-beta.1", body: null }), "2.0.1-beta.1");
-  assert.equal(
-    versaoDaRelease({ tag_name: "app-mais-recente", body: "APK gerado automaticamente a partir do commit abc123 (versionCode 87)." }),
-    "build 87",
-  );
-  assert.equal(versaoDaRelease({ tag_name: "app-mais-recente", body: "" }), null);
+test("versão: só tags vX.Y.Z, sempre mostradas como \"v2.1.0\"", () => {
+  assert.equal(versaoSemver("v1.2.0"), "v1.2.0");
+  assert.equal(versaoSemver("2.0.1"), "v2.0.1");
+  assert.equal(versaoSemver(" v02.10.3 "), "v2.10.3");
+  assert.equal(versaoSemver("2.0.1-beta.1"), null);
+  assert.equal(versaoSemver("v2.1"), null);
+  assert.equal(versaoSemver("app-mais-recente"), null);
+  assert.equal(versaoSemver(null), null);
+  assert.equal(versaoDaRelease({ tag_name: "v2.3.0" }), "v2.3.0");
+  // A release antiga do App, de nome fixo, aparece sem versão.
   assert.equal(versaoDaRelease({ tag_name: "app-mais-recente" }), null);
+});
+
+test("versões comparadas pelos números, não como texto", () => {
+  assert.ok(compararVersoes("v2.10.0", "v2.9.1") > 0);
+  assert.ok(compararVersoes("v1.0.0", "v1.0.1") < 0);
+  assert.equal(compararVersoes("v3.2.1", "v3.2.1"), 0);
+});
+
+test("release usada: a maior vX.Y.Z publicada, sem rascunho, pré-versão ou a release fixa", () => {
+  const lista: ReleaseGitHub[] = [
+    { ...release([], "app-mais-recente"), published_at: "2026-12-10T00:00:00Z" },
+    { ...release([], "v2.0.4"), published_at: "2026-12-09T00:00:00Z" },
+    release([], "v2.10.0"),
+    release([], "v2.9.0"),
+    { ...release([], "v3.0.0"), draft: true },
+    { ...release([], "v3.0.0"), prerelease: true },
+    release([], "v3.0.0-rc.1"),
+  ];
+  assert.equal(ultimaReleaseSemver(lista)?.tag_name, "v2.10.0");
+  assert.equal(ultimaReleaseSemver([release([], "app-mais-recente")]), null);
+  assert.equal(ultimaReleaseSemver([]), null);
 });
 
 test("nome gravado em public/downloads: sem barras, acentos ou ponto no começo", () => {
@@ -109,22 +141,28 @@ test("DESKTOP_DOWNLOAD_URL: só HTTPS (HTTP apenas na própria máquina, para te
 });
 
 test("versoes.json: item válido passa; incompleto ou estranho vira null (\"Em breve\")", () => {
-  const app = { arquivo: "biofrequencia.apk", tamanho: 10, versao: "build 3", publicado_em: "2026-11-24T20:36:54Z", sha256: SHA };
+  const app = { arquivo: "biofrequencia.apk", tamanho: 10, versao: "v2.1.0", publicado_em: "2026-11-24T20:36:54Z", sha256: SHA };
   const desktop = { arquivo: "BioFrequencia.exe", tamanho: 20, versao: " ", publicado_em: null, sha256: SHA };
-  assert.deepEqual(lerVersoes({ app, desktop, gerado_em: "2026-11-29T00:00:00Z" }), {
+  const familia = { arquivo: NOME_APK_FAMILIA, tamanho: 30, versao: "v1.0.0", publicado_em: null, sha256: SHA };
+  assert.deepEqual(lerVersoes({ app, desktop, familia, gerado_em: "2026-11-29T00:00:00Z" }), {
     app,
     desktop: { ...desktop, versao: null },
+    familia,
     gerado_em: "2026-11-29T00:00:00Z",
   });
 
-  assert.deepEqual(lerVersoes(null), { app: null, desktop: null, gerado_em: null });
-  assert.deepEqual(lerVersoes("texto"), { app: null, desktop: null, gerado_em: null });
+  const vazio = { app: null, desktop: null, familia: null, gerado_em: null };
+  assert.deepEqual(lerVersoes(null), vazio);
+  assert.deepEqual(lerVersoes("texto"), vazio);
+  // versoes.json de antes do app Família: o card dele fica "Em breve".
+  assert.equal(lerVersoes({ app, desktop }).familia, null);
   assert.equal(lerVersoes({ app: { ...app, sha256: "123" } }).app, null);
   assert.equal(lerVersoes({ app: { ...app, tamanho: 0 } }).app, null);
   assert.equal(lerVersoes({ app: { ...app, arquivo: "../x.apk" } }).app, null);
   // Cada card só aceita o tipo de arquivo dele.
   assert.equal(lerVersoes({ app: desktop }).app, null);
   assert.equal(lerVersoes({ desktop: app }).desktop, null);
+  assert.equal(lerVersoes({ familia: desktop }).familia, null);
 });
 
 test("o link é sempre do próprio site, nunca do GitHub", () => {
