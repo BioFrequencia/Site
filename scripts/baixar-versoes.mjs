@@ -1,7 +1,8 @@
-// Baixa o APK e o instalador do desktop para public/downloads/ antes do
-// build ("prebuild" no package.json), para a página /downloads servir os
-// arquivos pelo próprio site em vez de mandar a escola para o GitHub.
-// Descreve o que conseguiu em public/downloads/versoes.json.
+// Baixa os APKs (app de biometria e app Família) e o instalador do desktop
+// para public/downloads/ antes do build ("prebuild" no package.json), para
+// a página /downloads servir os arquivos pelo próprio site em vez de mandar
+// a escola para o GitHub. Cada um vem da maior release vX.Y.Z do seu
+// repositório. Descreve o que conseguiu em public/downloads/versoes.json.
 //
 // NUNCA reprova o build: sem rede, 404, repositório privado sem token ou
 // arquivo grande demais para a Vercel, o item fica null no versoes.json,
@@ -10,7 +11,8 @@
 // Variáveis (todas opcionais; ver README, seção Downloads):
 //   DESKTOP_DOWNLOAD_URL    endereço direto do .exe do desktop (tem prioridade)
 //   DESKTOP_RELEASE_REPO    repositório com as Releases do desktop (padrão BioFrequencia/SoftwareDesktop)
-//   GITHUB_TOKEN_DOWNLOADS  token de leitura para repositório privado; só é enviado para api.github.com
+//   GITHUB_TOKEN_DOWNLOADS  token de leitura para os repositórios privados (desktop e FamilyApp);
+//                           só é enviado para api.github.com
 
 import { createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
@@ -25,7 +27,10 @@ const PASTA = path.join(RAIZ, "public", "downloads");
 const ARQUIVO_VERSOES = path.join(PASTA, "versoes.json");
 
 const REPO_APP = "BioFrequencia/App";
-const TAG_APP = "app-mais-recente";
+// Release fixa que o App publicava antes das versões vX.Y.Z; só é usada
+// enquanto o repositório não tiver nenhuma.
+const TAG_APP_ANTIGA = "app-mais-recente";
+const REPO_FAMILIA = "BioFrequencia/FamilyApp";
 const REPO_DESKTOP_PADRAO = "BioFrequencia/SoftwareDesktop";
 const NOME_DESKTOP_PADRAO = "BioFrequencia.exe";
 const TEMPO_LIMITE_MS = 5 * 60 * 1000;
@@ -66,7 +71,7 @@ function cabecalhosApi(token, accept = "application/vnd.github+json") {
   return cabecalhos;
 }
 
-async function buscarRelease(caminho, token) {
+async function buscarApi(caminho, token) {
   const resposta = await fetch(`https://api.github.com/repos/${caminho}`, {
     headers: cabecalhosApi(token),
     signal: AbortSignal.timeout(30_000),
@@ -86,6 +91,12 @@ async function buscarRelease(caminho, token) {
     throw new ErroDownload(`release ${caminho}: ${motivo}`);
   }
   return resposta.json();
+}
+
+/** A maior release vX.Y.Z publicada do repositório, ou null se ainda não houver nenhuma. */
+async function buscarUltimaSemver(repositorio, token, h) {
+  const lista = await buscarApi(`${repositorio}/releases?per_page=100`, token);
+  return Array.isArray(lista) ? h.ultimaReleaseSemver(lista) : null;
 }
 
 /** Como baixar um asset: pela API (com token, serve para repositório privado) ou pelo link público. */
@@ -149,34 +160,74 @@ async function baixarArquivo(url, nome, cabecalhos, h) {
   };
 }
 
+/** Baixa o APK de uma release vX.Y.Z, gravado sempre com o nome fixo. */
+async function baixarApkDaRelease(repositorio, release, nome, h, token) {
+  const asset = h.escolherAssetApk(release, nome);
+  if (!asset) throw new ErroDownload(`a release ${release.tag_name} de ${repositorio} não tem nenhum .apk`);
+  if (h.excedeLimite(asset.size)) {
+    throw new ErroDownload(`${asset.name} tem ${h.formatarTamanho(asset.size)}, acima do limite de ${textoLimite(h)}`);
+  }
+  const origem = origemDoAsset(asset, token);
+  const baixado = await baixarArquivo(origem.url, nome, origem.cabecalhos, h);
+  return {
+    arquivo: nome,
+    tamanho: baixado.tamanho,
+    versao: h.versaoDaRelease(release),
+    publicado_em: release.published_at ?? asset.updated_at ?? baixado.modificadoEm,
+    sha256: baixado.sha256,
+  };
+}
+
 async function baixarApp(h, token) {
-  // A API só traz a versão e a data; o arquivo em si tem endereço fixo
-  // público. Se a API falhar (o limite de 60 consultas por hora sem token
-  // é dividido com outros builds na mesma máquina), baixa direto.
+  let release;
+  try {
+    release = await buscarUltimaSemver(REPO_APP, token, h);
+  } catch (erro) {
+    if (!(erro instanceof ErroDownload)) throw erro;
+    avisar(`${erro.message}; tentando a release ${TAG_APP_ANTIGA}, sem versão.`);
+    return baixarAppAntigo(h, token);
+  }
+  if (release) return baixarApkDaRelease(REPO_APP, release, h.NOME_APK, h, token);
+  informar(`${REPO_APP} ainda não tem release vX.Y.Z; usando a release ${TAG_APP_ANTIGA}, sem versão.`);
+  return baixarAppAntigo(h, token);
+}
+
+/**
+ * A release fixa "app-mais-recente". A API só traz a data; o arquivo em si
+ * tem endereço fixo público. Se a API falhar (o limite de 60 consultas por
+ * hora sem token é dividido com outros builds na mesma máquina), baixa direto.
+ */
+async function baixarAppAntigo(h, token) {
   let release = null;
   try {
-    release = await buscarRelease(`${REPO_APP}/releases/tags/${TAG_APP}`, token);
+    release = await buscarApi(`${REPO_APP}/releases/tags/${TAG_APP_ANTIGA}`, token);
   } catch (erro) {
-    avisar(`${erro.message}; baixando o APK pelo endereço fixo da release, sem a versão.`);
+    avisar(`${erro.message}; baixando o APK pelo endereço fixo da release.`);
   }
 
   const asset = release ? h.escolherAssetApk(release) : null;
-  if (release && !asset) throw new ErroDownload(`a release ${TAG_APP} de ${REPO_APP} não tem nenhum .apk`);
+  if (release && !asset) throw new ErroDownload(`a release ${TAG_APP_ANTIGA} de ${REPO_APP} não tem nenhum .apk`);
   if (asset && h.excedeLimite(asset.size)) {
     throw new ErroDownload(`${asset.name} tem ${h.formatarTamanho(asset.size)}, acima do limite de ${textoLimite(h)}`);
   }
 
   const origem = asset
     ? origemDoAsset(asset, token)
-    : { url: `https://github.com/${REPO_APP}/releases/download/${TAG_APP}/${h.NOME_APK}`, cabecalhos: { "User-Agent": AGENTE } };
+    : { url: `https://github.com/${REPO_APP}/releases/latest/download/${h.NOME_APK}`, cabecalhos: { "User-Agent": AGENTE } };
   const baixado = await baixarArquivo(origem.url, h.NOME_APK, origem.cabecalhos, h);
   return {
     arquivo: h.NOME_APK,
     tamanho: baixado.tamanho,
-    versao: release ? h.versaoDaRelease(release) : null,
+    versao: null,
     publicado_em: asset?.updated_at ?? release?.published_at ?? baixado.modificadoEm,
     sha256: baixado.sha256,
   };
+}
+
+async function baixarFamilia(h, token) {
+  const release = await buscarUltimaSemver(REPO_FAMILIA, token, h);
+  if (!release) throw new ErroDownload(`${REPO_FAMILIA} ainda não tem release vX.Y.Z publicada`);
+  return baixarApkDaRelease(REPO_FAMILIA, release, h.NOME_APK_FAMILIA, h, token);
 }
 
 async function baixarDesktop(h, token) {
@@ -195,7 +246,8 @@ async function baixarDesktop(h, token) {
   const repositorio = lerVariavel("DESKTOP_RELEASE_REPO") ?? REPO_DESKTOP_PADRAO;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repositorio)) throw new ErroDownload(`DESKTOP_RELEASE_REPO inválido: use "dono/repositorio"`);
 
-  const release = await buscarRelease(`${repositorio}/releases/latest`, token);
+  const release = await buscarUltimaSemver(repositorio, token, h);
+  if (!release) throw new ErroDownload(`${repositorio} não tem release vX.Y.Z publicada`);
   const asset = h.escolherAssetDesktop(release);
   if (!asset) throw new ErroDownload(`a última release de ${repositorio} (${release.tag_name}) não tem nenhum .exe`);
   if (h.excedeLimite(asset.size)) {
@@ -248,8 +300,11 @@ async function principal() {
 
   const app = await tentar("APK do app", () => baixarApp(h, token));
   const desktop = await tentar("Software desktop", () => baixarDesktop(h, token));
-  await gravarVersoes({ app, desktop, gerado_em: new Date().toISOString() });
-  informar(`versoes.json gravado (app: ${app ? "ok" : "null"}, desktop: ${desktop ? "ok" : "null"}).`);
+  const familia = await tentar("APK do app Família", () => baixarFamilia(h, token));
+  await gravarVersoes({ app, desktop, familia, gerado_em: new Date().toISOString() });
+  informar(
+    `versoes.json gravado (app: ${app ? "ok" : "null"}, desktop: ${desktop ? "ok" : "null"}, família: ${familia ? "ok" : "null"}).`,
+  );
 }
 
 try {
@@ -258,7 +313,7 @@ try {
   avisar(`falha inesperada (${erro?.message ?? erro}); os downloads ficam como "Em breve".`);
   try {
     await mkdir(PASTA, { recursive: true });
-    await gravarVersoes({ app: null, desktop: null, gerado_em: new Date().toISOString() });
+    await gravarVersoes({ app: null, desktop: null, familia: null, gerado_em: new Date().toISOString() });
   } catch {
     // Sem o versoes.json a página também mostra "Em breve".
   }
