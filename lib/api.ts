@@ -8,6 +8,13 @@ import { CHAVE_API_URL_SALVA, apiUrlDoBuild, resolverApiUrl } from "./config";
 import { iniciarCarregamento } from "./carregamento";
 import { ehAssinaturaNecessaria } from "./plano";
 import type {
+  AceiteEnviado,
+  DocumentoPendente,
+  EventoConsentimento,
+  MeusAceites,
+  PedidosTitular,
+  RetencaoDados,
+  TitularLgpd,
   CicloAssinatura,
   AcaoEquipe,
   AjusteDeAssinatura,
@@ -390,8 +397,9 @@ export const Api = {
     email: string,
     senha: string,
     cargo: CargoNaEscola,
-    escola: { id_escola: number } | { nome_escola: string; municipio: string }
-  ) => post<ContaCriada>("user/addCoord.php", { nome, email, senha, cargo, ...escola }, { autenticado: false }),
+    escola: { id_escola: number } | { nome_escola: string; municipio: string },
+    aceites: AceiteEnviado[] = []
+  ) => post<ContaCriada>("user/addCoord.php", { nome, email, senha, cargo, ...escola, aceites }, { autenticado: false }),
   /** "Esqueci minha senha": a resposta é a mesma com ou sem conta para o e-mail. */
   esqueciSenha: (email: string) => post<null>("conta/esqueciSenha.php", { email }, { autenticado: false }),
   /** Cria a senha nova pelo link do e-mail (página /redefinir-senha); todos os aparelhos saem da conta. */
@@ -664,6 +672,44 @@ export const Api = {
   excluirBiometria: (idAluno: number, tipo: "facial" | "digital" | "todas") =>
     post<{ registros_apagados: number }>("biometria/excluirBiometria.php", { id_aluno: idAluno, tipo }),
   revogarConsentimento: (idAluno: number) => post<null>("biometria/consentimento.php", { id_aluno: idAluno, revogar: true }),
+  historicoConsentimento: (idAluno: number) =>
+    post<{ eventos: EventoConsentimento[] }>("biometria/historicoConsentimento.php", { id_aluno: idAluno }),
+
+  // LGPD: aceites dos documentos e direitos dos titulares (só a gestão, exceto aceites e retenção)
+  aceites: (opcoes?: OpcoesChamada) => post<MeusAceites>("conta/aceites.php", {}, opcoes),
+  aceitar: (aceites: AceiteEnviado[]) =>
+    post<{ aceitos: number; aceites_pendentes: DocumentoPendente[] }>("conta/aceitar.php", { aceites }),
+  exportarTitular: (titular: TitularLgpd, id: number) =>
+    post<{ exportado_em: string; dados: Record<string, unknown> }>(
+      titular === "aluno" ? "lgpd/exportarAluno.php" : "lgpd/exportarResponsavel.php",
+      titular === "aluno" ? { id_aluno: id } : { id_responsavel: id }
+    ),
+  baixarExportacaoCsv: (titular: TitularLgpd, id: number) =>
+    baixarArquivo(
+      titular === "aluno" ? "lgpd/exportarAluno.php" : "lgpd/exportarResponsavel.php",
+      titular === "aluno" ? { id_aluno: id, formato: "csv" } : { id_responsavel: id, formato: "csv" },
+      `${titular}-${id}.csv`,
+      "Dados exportados (CSV).",
+      "Não foi possível exportar os dados."
+    ),
+  anonimizar: (titular: TitularLgpd, id: number) =>
+    post<null>(
+      titular === "aluno" ? "lgpd/anonimizarAluno.php" : "lgpd/anonimizarResponsavel.php",
+      titular === "aluno" ? { id_aluno: id, confirmacao: "ANONIMIZAR" } : { id_responsavel: id, confirmacao: "ANONIMIZAR" }
+    ),
+  pedidosTitular: () => post<PedidosTitular>("lgpd/pedidos.php", {}),
+  registrarPedidoTitular: (pedido: {
+    tipo: string;
+    titular: TitularLgpd;
+    id_aluno?: number;
+    id_responsavel?: number;
+    solicitante: string;
+    descricao?: string;
+  }) => post<{ id_pedido: number; prazo_em: string }>("lgpd/registrarPedido.php", pedido),
+  responderPedidoTitular: (idPedido: number, situacao: "concluido" | "recusado", resposta: string) =>
+    post<null>("lgpd/responderPedido.php", { id_pedido: idPedido, situacao, resposta }),
+  retencao: () => post<RetencaoDados>("lgpd/retencao.php", {}),
+  salvarRetencao: (meses: number) => post<RetencaoDados>("lgpd/salvarRetencao.php", { retencao_meses: meses }),
 
   // Minha conta (migração 007 da API)
   sair: () => post<null>("conta/sair.php", {}),

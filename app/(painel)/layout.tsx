@@ -14,6 +14,7 @@ import { CONTADORES_ZERADOS, temNovidade, type Contadores } from "@/lib/contador
 import { destinoDoAcesso, escolaBloqueada } from "@/lib/plano";
 import { AvisoDoPlano } from "@/components/AvisoDoPlano";
 import { PlanosBloqueados } from "@/components/PlanoDaEscola";
+import { AceiteDocumentos } from "@/components/AceiteDocumentos";
 
 // Os contadores do menu se atualizam sozinhos: sem a barra de carregamento.
 const SEGUNDO_PLANO = { segundoPlano: true };
@@ -126,6 +127,7 @@ export default function PainelLayout({ children }: { children: ReactNode }) {
         </div>
       </main>
       <BuscaRapida />
+      {!equipeDoSistema && <AceiteDocumentos />}
     </div>
   );
 }

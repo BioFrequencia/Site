@@ -1448,3 +1448,66 @@ export interface FalhaDoAssistente {
   limite?: number;
   perguntas_restantes_hoje?: number;
 }
+
+// LGPD (migração 028 da API)
+export type TitularLgpd = "aluno" | "responsavel";
+
+export interface AceiteEnviado {
+  documento: string;
+  versao: string;
+  hash_sha256: string;
+}
+
+export interface DocumentoPendente {
+  documento: string;
+  titulo: string;
+  versao: string;
+  resumo: string;
+}
+
+/** conta/aceites.php */
+export interface MeusAceites {
+  termos_ativos: boolean;
+  documentos: DocumentoPendente[];
+  aceites: { documento: string; titulo: string; versao: string; hash_sha256: string; aceito_em: string; ip: string | null }[];
+  aceites_pendentes: DocumentoPendente[];
+}
+
+/** biometria/historicoConsentimento.php */
+export interface EventoConsentimento {
+  acao: "concedido" | "revogado";
+  nome_responsavel: string | null;
+  metodo: string | null;
+  origem: string | null;
+  criado_em: string;
+  registrado_por: string | null;
+}
+
+export interface PedidoTitular {
+  id_pedido: number;
+  tipo: string;
+  titular: TitularLgpd;
+  nome_titular: string | null;
+  solicitante: string;
+  descricao: string | null;
+  situacao: "aberto" | "concluido" | "recusado";
+  resposta: string | null;
+  recebido_em: string;
+  prazo_em: string;
+  prazo: "no_prazo" | "vence_hoje" | "atrasado" | "encerrado";
+}
+
+/** lgpd/pedidos.php */
+export interface PedidosTitular {
+  prazo_dias: number;
+  tipos: Record<string, string>;
+  pedidos: PedidoTitular[];
+}
+
+/** lgpd/retencao.php */
+export interface RetencaoDados {
+  retencao_meses: number;
+  texto: string;
+  exclusao_automatica: false;
+  pode_editar?: boolean;
+}

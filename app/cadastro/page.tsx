@@ -14,6 +14,7 @@ import { CampoSenha } from "@/components/CampoSenha";
 import { RequisitosSenha } from "@/components/RequisitosSenha";
 import { ReenviarLink } from "@/components/ReenviarLink";
 import { mensagemSenhaFraca, SENHA_MAXIMA } from "@/lib/senha";
+import { aceiteDoDocumento } from "@/lib/documentosLegais";
 import { CARGOS_NA_ESCOLA, ROTULOS_CARGO, type CargoNaEscola, type ContaCriada, type EscolaCatalogo } from "@/lib/types";
 
 /** "SAO BERNARDO DO CAMPO" -> "Sao Bernardo do Campo" (o catálogo vem em maiúsculas). */
@@ -31,6 +32,7 @@ export default function CadastroPage() {
   const router = useRouter();
 
   const [nome, setNome] = useState("");
+  const [aceitouTermos, setAceitouTermos] = useState(false);
   const [cargo, setCargo] = useState<CargoNaEscola | "">("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -102,6 +104,10 @@ export default function CadastroPage() {
       setErro("As senhas não coincidem.");
       return;
     }
+    if (!aceitouTermos) {
+      setErro("Para criar a conta, leia e aceite os Termos de Uso e a Política de Privacidade.");
+      return;
+    }
 
     setEnviando(true);
     const resposta = await Api.cadastrarCoordenacao(
@@ -109,7 +115,8 @@ export default function CadastroPage() {
       email.trim(),
       senha,
       cargo,
-      escola ? { id_escola: escola.id_escola } : { nome_escola: nomeEscola.trim(), municipio: municipio.trim() }
+      escola ? { id_escola: escola.id_escola } : { nome_escola: nomeEscola.trim(), municipio: municipio.trim() },
+      [aceiteDoDocumento("termos-de-uso"), aceiteDoDocumento("politica-de-privacidade")]
     );
     setEnviando(false);
 
@@ -291,6 +298,21 @@ export default function CadastroPage() {
                 onChange={(e) => setConfirmarSenha(e.target.value)}
                 required
               />
+
+              <label className="filtro-marcar">
+                <input type="checkbox" checked={aceitouTermos} onChange={(e) => setAceitouTermos(e.target.checked)} required />
+                <span>
+                  Li e aceito os{" "}
+                  <Link href="/termos-de-uso" target="_blank">
+                    Termos de Uso
+                  </Link>{" "}
+                  e a{" "}
+                  <Link href="/politica-de-privacidade" target="_blank">
+                    Política de Privacidade
+                  </Link>
+                  .
+                </span>
+              </label>
 
               {erro && <p className="field-error show">{erro}</p>}
 
