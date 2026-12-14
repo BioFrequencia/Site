@@ -164,6 +164,9 @@ export default function LoginPage() {
           <p className="auth-switch" style={{ marginTop: 4 }}>
             <Link href="/downloads">Baixar o app do aluno</Link>
           </p>
+          <p className="auth-switch" style={{ marginTop: 4 }}>
+            <Link href="/termos-de-uso">Termos de Uso</Link> · <Link href="/politica-de-privacidade">Política de Privacidade</Link>
+          </p>
 
           {/* Endereço da API editável só em desenvolvimento local; no site
               publicado ele vem do deploy e não pode ficar "preso" num valor

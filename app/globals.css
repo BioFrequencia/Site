@@ -7226,3 +7226,15 @@ button.card-resumo .card-resumo-rotulo {
   font-size: 14px;
   text-align: left;
 }
+
+/* Documentos legais (Termos, Política, Acordo): texto corrido legível. */
+.documento-legal {
+  max-width: 760px;
+}
+.documento-legal h2 {
+  margin-top: 1.5rem;
+  font-size: 1.1rem;
+}
+.documento-legal p {
+  line-height: 1.6;
+}
