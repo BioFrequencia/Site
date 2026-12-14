@@ -7,8 +7,14 @@ import { Topbar } from "@/components/Topbar";
 import { Esqueleto } from "@/components/Esqueleto";
 import { Icon } from "@/components/Icon";
 import { Segmentado } from "@/components/Segmentado";
+import { Modal } from "@/components/Modal";
+import { useToast } from "@/components/Toast";
 import { TELA_DO_PLANO } from "@/lib/plano";
 import {
+  avisoDePrivacidade,
+  contextoDaPergunta,
+  conversaGuardada,
+  itemDaConversaGuardada,
   erroDaPergunta,
   PERGUNTA_MAXIMO,
   perguntaLimpa,
@@ -16,16 +22,16 @@ import {
   PERIODO_PADRAO,
   PERIODOS_PRONTOS,
   periodoDoPronto,
-  periodoPorExtenso,
   situacaoDepoisDaFalha,
   telaDoAssistente,
   textoDasRestantes,
   type PeriodoPronto,
   type TrechoDaResposta,
 } from "@/lib/assistente";
-import type { PeriodoDaPergunta, Sala, SituacaoDoAssistente } from "@/lib/types";
+import type { Sala, SituacaoDoAssistente } from "@/lib/types";
 
 interface ItemDaConversa {
+  /** O id guardado na API; as perguntas ainda sem resposta usam ids negativos. */
   id: number;
   pergunta: string;
   /** "de 13/11/2026 a 12/12/2026 · Todas as turmas" */
@@ -35,14 +41,11 @@ interface ItemDaConversa {
   erro?: string;
 }
 
-function contextoDaPergunta(periodo: PeriodoDaPergunta, turma: string | null): string {
-  return `${periodoPorExtenso(periodo)} · ${turma ?? "Todas as turmas"}`;
-}
-
 /**
  * Assistente BioFrequência (plano Pro): perguntas sobre os registros da
  * escola, respondidas por IA a partir dos números que a API monta. A
- * conversa fica só nesta tela: a API não guarda pergunta nem resposta.
+ * conversa de cada conta fica guardada na API por 30 dias (só ela vê) e
+ * volta ao abrir a tela; "Limpar a conversa" apaga de verdade.
  */
 export default function AssistentePage() {
   const [situacao, setSituacao] = useState<SituacaoDoAssistente | null>(null);
@@ -54,7 +57,13 @@ export default function AssistentePage() {
   const [erroCampo, setErroCampo] = useState<string | null>(null);
   const [conversa, setConversa] = useState<ItemDaConversa[]>([]);
   const [enviando, setEnviando] = useState(false);
-  const proximoId = useRef(1);
+  const [carregandoConversa, setCarregandoConversa] = useState(false);
+  const [erroDaConversa, setErroDaConversa] = useState<string | null>(null);
+  const [confirmandoLimpar, setConfirmandoLimpar] = useState(false);
+  const [limpando, setLimpando] = useState(false);
+  const [erroAoLimpar, setErroAoLimpar] = useState<string | null>(null);
+  const { mostrarToast } = useToast();
+  const proximoId = useRef(-1);
   const fimDaConversa = useRef<HTMLDivElement>(null);
 
   const carregar = useCallback(async () => {
@@ -79,9 +88,51 @@ export default function AssistentePage() {
     });
   }, [tela]);
 
+  const guardada = situacao ? conversaGuardada(situacao) : false;
+  const carregarConversa = useCallback(async () => {
+    setCarregandoConversa(true);
+    setErroDaConversa(null);
+    const resposta = await Api.conversaDoAssistente();
+    setCarregandoConversa(false);
+    if (resposta.sucesso && resposta.dados) {
+      const guardados = resposta.dados.itens.map(itemDaConversaGuardada);
+      // O que foi perguntado enquanto a conversa carregava fica depois do que estava guardado.
+      setConversa((atual) => [...guardados.filter((g) => !atual.some((item) => item.id === g.id)), ...atual]);
+    } else {
+      setErroDaConversa(resposta.mensagem);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tela === "perguntar" && guardada) void carregarConversa();
+  }, [tela, guardada, carregarConversa]);
+
   useEffect(() => {
     if (conversa.length > 0) fimDaConversa.current?.scrollIntoView({ block: "nearest" });
   }, [conversa]);
+
+  function pedirParaLimpar() {
+    if (!guardada) {
+      setConversa([]);
+      return;
+    }
+    setErroAoLimpar(null);
+    setConfirmandoLimpar(true);
+  }
+
+  async function limparConversa() {
+    setLimpando(true);
+    setErroAoLimpar(null);
+    const resposta = await Api.limparConversaDoAssistente();
+    setLimpando(false);
+    if (!resposta.sucesso) {
+      setErroAoLimpar(resposta.mensagem);
+      return;
+    }
+    setConversa([]);
+    setConfirmandoLimpar(false);
+    mostrarToast("Conversa apagada.");
+  }
 
   const podePerguntar = !!situacao?.disponivel && situacao.perguntas_restantes_hoje > 0;
 
@@ -95,7 +146,7 @@ export default function AssistentePage() {
     const pergunta = perguntaLimpa(textoDigitado);
     const periodo = periodoDoPronto(pronto);
     const turma = salas.find((sala) => String(sala.id_sala) === idTurma) ?? null;
-    const id = proximoId.current++;
+    const id = proximoId.current--;
     setErroCampo(null);
     // Uma sugestão não apaga o que já estava digitado.
     if (textoDigitado === texto) setTexto("");
@@ -109,7 +160,13 @@ export default function AssistentePage() {
       setConversa((atual) =>
         atual.map((item) =>
           item.id === id
-            ? { ...item, contexto: contextoDaPergunta(dados.periodo, dados.turma), resposta: dados.resposta, aviso: dados.aviso }
+            ? {
+                ...item,
+                id: dados.id_conversa ?? item.id,
+                contexto: contextoDaPergunta(dados.periodo, dados.turma),
+                resposta: dados.resposta,
+                aviso: dados.aviso,
+              }
             : item
         )
       );
@@ -201,7 +258,12 @@ export default function AssistentePage() {
         subtitulo={subtitulo}
         acoes={
           conversa.length > 0 && (
-            <button type="button" className="btn" onClick={() => setConversa([])} disabled={enviando}>
+            <button
+              type="button"
+              className="btn"
+              onClick={pedirParaLimpar}
+              disabled={enviando || limpando}
+            >
               Limpar a conversa
             </button>
           )
@@ -209,9 +271,23 @@ export default function AssistentePage() {
       />
 
       <p className="results-caption nota-dados">
-        <Icon name="shield" /> Os nomes dos alunos não são enviados ao serviço de IA, e a pergunta e a resposta não ficam guardadas.
-        Não escreva dados pessoais na pergunta, como apelidos, telefones ou nomes de responsáveis.
+        <Icon name="shield" /> {avisoDePrivacidade(situacao)} Não escreva dados pessoais na pergunta, como apelidos, telefones ou nomes
+        de responsáveis.
       </p>
+
+      {carregandoConversa && (
+        <p className="results-caption" role="status">
+          Carregando a sua conversa…
+        </p>
+      )}
+      {erroDaConversa && (
+        <div className="error-block" role="alert">
+          {erroDaConversa}{" "}
+          <button type="button" className="btn" onClick={() => void carregarConversa()}>
+            <Icon name="refresh" /> Tentar de novo
+          </button>
+        </div>
+      )}
 
       <div className="filter-bar">
         <div className="filtro">
@@ -326,6 +402,26 @@ export default function AssistentePage() {
           </div>
         )}
       </form>
+
+      <Modal titulo="Limpar a conversa?" aberto={confirmandoLimpar} onFechar={() => setConfirmandoLimpar(false)}>
+        <p>
+          Todas as suas perguntas e respostas guardadas nesta escola serão apagadas agora, sem como recuperar. A conversa das outras pessoas
+          da escola não muda, nem o limite de perguntas de hoje.
+        </p>
+        {erroAoLimpar && (
+          <div className="error-block" role="alert">
+            {erroAoLimpar}
+          </div>
+        )}
+        <div className="modal-actions">
+          <button type="button" className="btn" onClick={() => setConfirmandoLimpar(false)}>
+            Voltar
+          </button>
+          <button type="button" className="btn btn-danger" onClick={() => void limparConversa()} disabled={limpando} aria-busy={limpando}>
+            {limpando ? "Apagando…" : "Apagar a conversa"}
+          </button>
+        </div>
+      </Modal>
     </>
   );
 }

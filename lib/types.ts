@@ -1375,7 +1375,7 @@ export interface AjusteDeAssinatura {
 }
 
 // ---------------------------------------------------------------- assistente com IA
-// ia/situacao.php e ia/perguntar.php (migração 022 da API, plano Pro).
+// ia/situacao.php, ia/perguntar.php e ia/conversa.php (migrações 022 e 027 da API, plano Pro).
 
 export type MotivoAssistenteIndisponivel = "ia_desligada" | "recurso_do_plano_pro" | "limite_diario";
 
@@ -1389,6 +1389,9 @@ export interface SituacaoDoAssistente {
   pode_gerenciar: boolean;
   /** Perguntas de exemplo. */
   sugestoes: string[];
+  /** false quando o servidor não guarda a conversa (sem a chave de criptografia). Ausente em API antiga. */
+  conversa_guardada?: boolean;
+  dias_da_conversa?: number;
 }
 
 /** Datas em AAAA-MM-DD, no calendário da escola. */
@@ -1413,6 +1416,26 @@ export interface RespostaDoAssistente {
   turma: string | null;
   perguntas_restantes_hoje: number;
   aviso: string;
+  /** null quando a conversa não foi guardada. */
+  id_conversa?: number | null;
+}
+
+/** Uma pergunta guardada (ia/conversa.php, migração 027): só de quem perguntou, nesta escola, por 30 dias. */
+export interface ItemGuardadoDoAssistente {
+  id: number;
+  pergunta: string;
+  resposta: string;
+  periodo: PeriodoDaPergunta;
+  id_turma: number | null;
+  turma: string | null;
+  criado_em: string;
+  expira_em: string;
+}
+
+export interface ConversaDoAssistente {
+  itens: ItemGuardadoDoAssistente[];
+  guardada: boolean;
+  dias: number;
 }
 
 /** dados dos erros de ia/perguntar.php (422, 403, 429 e 503). */

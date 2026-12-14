@@ -53,6 +53,7 @@ import type {
   PedidoDeAssinatura,
   PerfilConta,
   RespostaDoAssistente,
+  ConversaDoAssistente,
   SituacaoDoAssistente,
   PlanoEscola,
   SituacaoDoPlano,
@@ -690,6 +691,8 @@ export const Api = {
   // Os erros (403 do Pro, 429 do limite do dia, 503 da IA) vêm em dados (FalhaDoAssistente).
   situacaoDoAssistente: () => post<SituacaoDoAssistente>("ia/situacao.php", {}),
   perguntarAoAssistente: (pedido: PedidoAoAssistente) => post<RespostaDoAssistente>("ia/perguntar.php", { ...pedido }),
+  conversaDoAssistente: () => post<ConversaDoAssistente>("ia/conversa.php", {}),
+  limparConversaDoAssistente: () => post<{ apagadas: number }>("ia/limparConversa.php", {}),
 
   // Suporte
   abrirChamado: (categoria: CategoriaChamado, assunto: string, mensagem: string) =>

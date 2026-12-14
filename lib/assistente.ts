@@ -4,7 +4,7 @@
 // puras, testadas em assistente.test.ts.
 
 import { formatarData, hojeNaEscola } from "./format.ts";
-import type { PeriodoDaPergunta, SituacaoDoAssistente } from "./types";
+import type { ItemGuardadoDoAssistente, PeriodoDaPergunta, SituacaoDoAssistente } from "./types";
 
 export const PERGUNTA_MINIMO = 3;
 export const PERGUNTA_MAXIMO = 500;
@@ -62,6 +62,42 @@ export function erroDaPergunta(texto: string): string | null {
   if (pergunta.length < PERGUNTA_MINIMO) return "Escreva a pergunta para o assistente.";
   if (pergunta.length > PERGUNTA_MAXIMO) return `A pergunta pode ter no máximo ${PERGUNTA_MAXIMO} caracteres.`;
   return null;
+}
+
+/** O mesmo aviso que a API manda junto de cada resposta. */
+export const AVISO_DA_RESPOSTA = "Resposta gerada por IA a partir dos registros da escola. Confira os números antes de decidir.";
+
+/** "de 13/11/2026 a 12/12/2026 · Todas as turmas" */
+export function contextoDaPergunta(periodo: PeriodoDaPergunta, turma: string | null): string {
+  return `${periodoPorExtenso(periodo)} · ${turma ?? "Todas as turmas"}`;
+}
+
+/** Se a API guarda a conversa (API antiga ou sem a chave de criptografia: não guarda). */
+export function conversaGuardada(situacao: Pick<SituacaoDoAssistente, "conversa_guardada">): boolean {
+  return situacao.conversa_guardada === true;
+}
+
+/** O aviso de privacidade acima da conversa. */
+export function avisoDePrivacidade(situacao: Pick<SituacaoDoAssistente, "conversa_guardada" | "dias_da_conversa">): string {
+  if (!conversaGuardada(situacao)) {
+    return "Os nomes dos alunos não são enviados ao serviço de IA, e a pergunta e a resposta não ficam guardadas.";
+  }
+  const dias = situacao.dias_da_conversa ?? 30;
+  return (
+    `Suas perguntas e respostas ficam guardadas por ${dias} dias, visíveis só para você nesta escola, e depois são apagadas. ` +
+    "Os nomes dos alunos não são enviados ao serviço de IA. “Limpar a conversa” apaga tudo agora."
+  );
+}
+
+/** Um item guardado (ia/conversa.php) como a tela mostra. */
+export function itemDaConversaGuardada(item: ItemGuardadoDoAssistente) {
+  return {
+    id: item.id,
+    pergunta: item.pergunta,
+    contexto: contextoDaPergunta(item.periodo, item.turma),
+    resposta: item.resposta,
+    aviso: AVISO_DA_RESPOSTA,
+  };
 }
 
 export type TelaDoAssistente = "perguntar" | "plano_pro" | "em_breve";

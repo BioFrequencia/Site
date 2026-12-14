@@ -11,6 +11,11 @@ import {
   telaDoAssistente,
   textoDasRestantes,
   blocosDaResposta,
+  avisoDePrivacidade,
+  contextoDaPergunta,
+  conversaGuardada,
+  itemDaConversaGuardada,
+  AVISO_DA_RESPOSTA,
 } from "./assistente.ts";
 import type { SituacaoDoAssistente } from "./types.ts";
 
@@ -141,4 +146,39 @@ test("a resposta vira parágrafos e listas, com negrito e sem as outras marcas",
     { tipo: "paragrafo", linhas: [[{ texto: "As saídas caíram -3% no período.", negrito: false }]] },
   ]);
   assert.deepEqual(blocosDaResposta("   \n"), []);
+});
+
+test("conversa guardada: só quando a API diz que guarda (API antiga ou sem chave: não)", () => {
+  assert.equal(conversaGuardada({ conversa_guardada: true }), true);
+  assert.equal(conversaGuardada({ conversa_guardada: false }), false);
+  assert.equal(conversaGuardada({}), false);
+});
+
+test("aviso de privacidade: 30 dias, só para você nesta escola, nomes não vão à IA e o Limpar apaga agora", () => {
+  const guardada = avisoDePrivacidade({ conversa_guardada: true, dias_da_conversa: 30 });
+  assert.match(guardada, /guardadas por 30 dias, visíveis só para você nesta escola/);
+  assert.match(guardada, /nomes dos alunos não são enviados ao serviço de IA/);
+  assert.match(guardada, /Limpar a conversa” apaga tudo agora/);
+  assert.match(avisoDePrivacidade({ conversa_guardada: false }), /não ficam guardadas/);
+});
+
+test("item guardado vira item da conversa, com o período, a turma e o aviso da IA", () => {
+  const item = itemDaConversaGuardada({
+    id: 9,
+    pergunta: "Como está a turma?",
+    resposta: "Tudo certo.",
+    periodo: { inicio: "2026-11-13", fim: "2026-12-12" },
+    id_turma: 3,
+    turma: "7º A",
+    criado_em: "2026-12-12 10:00:00",
+    expira_em: "2027-01-11 10:00:00",
+  });
+  assert.deepEqual(item, {
+    id: 9,
+    pergunta: "Como está a turma?",
+    contexto: "de 13/11/2026 a 12/12/2026 · 7º A",
+    resposta: "Tudo certo.",
+    aviso: AVISO_DA_RESPOSTA,
+  });
+  assert.equal(contextoDaPergunta({ inicio: "2026-12-12", fim: "2026-12-12" }, null), "em 12/12/2026 · Todas as turmas");
 });
