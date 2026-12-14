@@ -59,6 +59,7 @@ export const GRUPOS: { titulo: string; itens: Item[] }[] = [
     titulo: "Escola",
     itens: [
       { href: "/escola", label: "Escola", icone: "building", badge: "equipe" },
+      { href: "/privacidade", label: "Privacidade (LGPD)", icone: "shield", so: "gestao" },
     ],
   },
   {

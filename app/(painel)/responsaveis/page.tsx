@@ -9,6 +9,9 @@ import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
 import { ModalEditarResponsavel, ModalResponsavel } from "@/components/ModalResponsavel";
 import { CpfResponsavel } from "@/components/CpfResponsavel";
+import { Modal } from "@/components/Modal";
+import { DireitosDoTitular } from "@/components/DireitosDoTitular";
+import { useAuth } from "@/lib/auth";
 import { formatarTelefone, nomeDeExibicao } from "@/lib/format";
 import { ROTULOS_CANAL_RESPONSAVEL, type AlunoFiltro, type ResponsaveisDaEscola, type ResponsavelDaEscola } from "@/lib/types";
 import { MostrarMais, useListaParcial } from "@/components/MostrarMais";
@@ -31,6 +34,8 @@ export default function ResponsaveisPage() {
   const [adicionarPara, setAdicionarPara] = useState<{ id_aluno: number; nome_aluno: string; turma?: string | null } | null>(null);
   const [adicionarEscolhendo, setAdicionarEscolhendo] = useState(false);
   const [editando, setEditando] = useState<ResponsavelDaEscola | null>(null);
+  const [dadosPessoais, setDadosPessoais] = useState<ResponsavelDaEscola | null>(null);
+  const gestao = useAuth().coordenacao?.papel === "gestor";
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -176,6 +181,11 @@ export default function ResponsaveisPage() {
                             <button type="button" className="btn btn-sm" onClick={() => setEditando(r)}>
                               Editar<span className="sr-only"> {r.nome_responsavel}</span>
                             </button>
+                            {gestao && (
+                              <button type="button" className="btn btn-sm" onClick={() => setDadosPessoais(r)}>
+                                Dados (LGPD)<span className="sr-only"> de {r.nome_responsavel}</span>
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -247,6 +257,25 @@ export default function ResponsaveisPage() {
         }}
       />
 
+      <Modal titulo="Dados pessoais (LGPD)" aberto={!!dadosPessoais} onFechar={() => setDadosPessoais(null)}>
+        {dadosPessoais && (
+          <>
+            <p className="panel-meta">
+              {dadosPessoais.nome_responsavel}: exporte os dados para atender um pedido ou anonimize a pedido explícito. Cada ação fica
+              registrada.
+            </p>
+            <DireitosDoTitular
+              titular="responsavel"
+              id={dadosPessoais.id_responsavel}
+              nome={dadosPessoais.nome_responsavel}
+              aoAnonimizar={() => {
+                setDadosPessoais(null);
+                void carregar();
+              }}
+            />
+          </>
+        )}
+      </Modal>
       <ModalEditarResponsavel
         responsavel={responsavelEditado}
         idAluno={editando?.alunos.length === 1 ? editando.alunos[0].id_aluno : undefined}

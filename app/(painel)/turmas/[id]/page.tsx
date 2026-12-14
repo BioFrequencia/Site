@@ -1,5 +1,6 @@
 "use client";
 
+import { DireitosDoTitular, HistoricoConsentimento } from "@/components/DireitosDoTitular";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -413,7 +414,21 @@ export default function AlunoDetalhePage() {
                 </Link>
                 .
               </p>
+              <HistoricoConsentimento key={String(historico.aluno.consentimento_responsavel)} idAluno={idAluno} />
             </div>
+
+            {gestao && (
+              <div className="panel">
+                <div className="panel-head">
+                  <h2>Dados pessoais (LGPD)</h2>
+                </div>
+                <p className="panel-meta">
+                  Para atender um pedido do titular ou do responsável. Cada exportação fica registrada. A anonimização só vale
+                  para quem já saiu da escola.
+                </p>
+                <DireitosDoTitular titular="aluno" id={idAluno} nome={nomeDeExibicao(historico.aluno.nome_aluno)} />
+              </div>
+            )}
 
             <div className="panel">
               <div className="panel-head">
