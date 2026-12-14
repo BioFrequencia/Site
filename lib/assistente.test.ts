@@ -10,7 +10,7 @@ import {
   situacaoDepoisDaFalha,
   telaDoAssistente,
   textoDasRestantes,
-  textoSimples,
+  blocosDaResposta,
 } from "./assistente.ts";
 import type { SituacaoDoAssistente } from "./types.ts";
 
@@ -122,11 +122,23 @@ test("falhas só da pergunta (provedor, campo, turma, rede) ficam na conversa", 
   assert.equal(situacaoDepoisDaFalha(atual, { status: 403, mensagem: "x", dados: { codigo: "assinatura_necessaria" } }), null);
 });
 
-test("a resposta vira texto simples, sem marcas de formatação", () => {
-  const bruto = "## Resumo\r\n\r\n**Turma 7A** teve `12` entradas atrasadas.\n* Aluno João: 5\n- Aluna Maria: 4  \n\n\n\n1. Conversar com as famílias.";
-  assert.equal(
-    textoSimples(bruto),
-    "Resumo\n\nTurma 7A teve 12 entradas atrasadas.\n• Aluno João: 5\n• Aluna Maria: 4\n\n1. Conversar com as famílias."
-  );
-  assert.equal(textoSimples("  As saídas caíram -3% no período.  "), "As saídas caíram -3% no período.");
+test("a resposta vira parágrafos e listas, com negrito e sem as outras marcas", () => {
+  const bruto = "## Resumo\r\n\r\n**Turma 7A** teve `12` entradas atrasadas.\n* Aluno João: 5\n- Aluna Maria: 4  \n\n\n\n1. Conversar com as famílias.\n2) Rever o horário.";
+  assert.deepEqual(blocosDaResposta(bruto), [
+    { tipo: "paragrafo", linhas: [[{ texto: "Resumo", negrito: false }]] },
+    {
+      tipo: "paragrafo",
+      linhas: [[{ texto: "Turma 7A", negrito: true }, { texto: " teve 12 entradas atrasadas.", negrito: false }]],
+    },
+    { tipo: "lista", ordenada: false, itens: [[{ texto: "Aluno João: 5", negrito: false }], [{ texto: "Aluna Maria: 4", negrito: false }]] },
+    { tipo: "lista", ordenada: true, itens: [[{ texto: "Conversar com as famílias.", negrito: false }], [{ texto: "Rever o horário.", negrito: false }]] },
+  ]);
+  assert.deepEqual(blocosDaResposta("Linha um\nLinha dois\n• antigo"), [
+    { tipo: "paragrafo", linhas: [[{ texto: "Linha um", negrito: false }], [{ texto: "Linha dois", negrito: false }]] },
+    { tipo: "lista", ordenada: false, itens: [[{ texto: "antigo", negrito: false }]] },
+  ]);
+  assert.deepEqual(blocosDaResposta("  As saídas caíram -3% no período.  "), [
+    { tipo: "paragrafo", linhas: [[{ texto: "As saídas caíram -3% no período.", negrito: false }]] },
+  ]);
+  assert.deepEqual(blocosDaResposta("   \n"), []);
 });

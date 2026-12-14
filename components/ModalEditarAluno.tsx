@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Api } from "@/lib/api";
+import { nomeDeExibicao } from "@/lib/format";
 import { Modal } from "./Modal";
 import type { Sala } from "@/lib/types";
 
@@ -114,7 +115,7 @@ export function ModalEditarAluno({
       {excluindo ? (
         <>
           <p>
-            Excluir o cadastro de <b>{aluno.nome_aluno}</b>? Use só para um cadastro feito <b>por engano</b>: ele some do sistema.
+            Excluir o cadastro de <b>{nomeDeExibicao(aluno.nome_aluno)}</b>? Use só para um cadastro feito <b>por engano</b>: ele some do sistema.
           </p>
           <p className="results-caption">
             Aluno com histórico (entradas, saídas, presenças, avisos, biometria...) não pode ser excluído: retire da escola - ele

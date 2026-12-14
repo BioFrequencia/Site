@@ -15,7 +15,7 @@ import { ModalCorrecaoRegistro, type AlvoCorrecao } from "@/components/ModalCorr
 import { ModalEditarResponsavel, ModalResponsavel } from "@/components/ModalResponsavel";
 import { EntradasESaidasDoAluno } from "@/components/EntradasESaidasDoAluno";
 import { ModalEditarAluno } from "@/components/ModalEditarAluno";
-import { classeBadgeStatus, formatarCpf, formatarData, formatarDataHora, formatarPercentual, formatarTelefone, plural } from "@/lib/format";
+import { classeBadgeStatus, formatarCpf, formatarData, formatarDataHora, formatarPercentual, formatarTelefone, plural, nomeDeExibicao } from "@/lib/format";
 import { inicioDoPeriodo, type PeriodoDaLista } from "@/lib/listas";
 import {
   CANAIS_ACOMPANHAMENTO,
@@ -185,7 +185,7 @@ export default function AlunoDetalhePage() {
       {historico && (
         <div className="entrada-em-cascata">
           <Topbar
-            titulo={historico.aluno.nome_aluno}
+            titulo={nomeDeExibicao(historico.aluno.nome_aluno)}
             subtitulo={[historico.aluno.nome_sala ?? "Sem turma", historico.aluno.periodo_sala, horario].filter(Boolean).join(" · ")}
             acoes={
               saiuDaEscola ? undefined : (
@@ -454,7 +454,7 @@ export default function AlunoDetalhePage() {
 
       <Modal titulo="Retirar o aluno da escola?" aberto={retirando} onFechar={() => setRetirando(false)}>
         <p>
-          <b>{historico?.aluno.nome_aluno}</b> sai das listas, do app de biometria e dos alertas. O histórico continua guardado e a
+          <b>{nomeDeExibicao(historico?.aluno.nome_aluno)}</b> sai das listas, do app de biometria e dos alertas. O histórico continua guardado e a
           biometria dele é apagada. Dá para trazer de volta depois, por esta ficha.
         </p>
         <div className="modal-actions">

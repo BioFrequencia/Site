@@ -12,6 +12,7 @@ import {
   erroDaPergunta,
   PERGUNTA_MAXIMO,
   perguntaLimpa,
+  blocosDaResposta,
   PERIODO_PADRAO,
   PERIODOS_PRONTOS,
   periodoDoPronto,
@@ -19,8 +20,8 @@ import {
   situacaoDepoisDaFalha,
   telaDoAssistente,
   textoDasRestantes,
-  textoSimples,
   type PeriodoPronto,
+  type TrechoDaResposta,
 } from "@/lib/assistente";
 import type { PeriodoDaPergunta, Sala, SituacaoDoAssistente } from "@/lib/types";
 
@@ -108,7 +109,7 @@ export default function AssistentePage() {
       setConversa((atual) =>
         atual.map((item) =>
           item.id === id
-            ? { ...item, contexto: contextoDaPergunta(dados.periodo, dados.turma), resposta: textoSimples(dados.resposta), aviso: dados.aviso }
+            ? { ...item, contexto: contextoDaPergunta(dados.periodo, dados.turma), resposta: dados.resposta, aviso: dados.aviso }
             : item
         )
       );
@@ -246,7 +247,7 @@ export default function AssistentePage() {
               {item.resposta !== undefined ? (
                 <div className="assistente-resposta">
                   <span className="sr-only">Resposta do assistente: </span>
-                  <p className="assistente-resposta-texto">{item.resposta}</p>
+                  <RespostaFormatada texto={item.resposta} />
                   {item.aviso && <p className="assistente-aviso">{item.aviso}</p>}
                 </div>
               ) : item.erro !== undefined ? (
@@ -284,7 +285,7 @@ export default function AssistentePage() {
             id="assistente-pergunta"
             value={texto}
             maxLength={PERGUNTA_MAXIMO}
-            rows={3}
+            rows={2}
             disabled={limiteAcabou}
             aria-invalid={erroCampo ? true : undefined}
             aria-describedby="assistente-dica"
@@ -326,5 +327,41 @@ export default function AssistentePage() {
         )}
       </form>
     </>
+  );
+}
+
+function Trechos({ trechos }: { trechos: TrechoDaResposta[] }) {
+  return trechos.map((trecho, i) => (trecho.negrito ? <strong key={i}>{trecho.texto}</strong> : <span key={i}>{trecho.texto}</span>));
+}
+
+/** A resposta em parágrafos e listas de verdade (antes era texto corrido com "•"). */
+function RespostaFormatada({ texto }: { texto: string }) {
+  return (
+    <div className="assistente-resposta-texto">
+      {blocosDaResposta(texto).map((bloco, i) => {
+        if (bloco.tipo === "paragrafo") {
+          return (
+            <p key={i}>
+              {bloco.linhas.map((linha, j) => (
+                <span key={j}>
+                  {j > 0 && <br />}
+                  <Trechos trechos={linha} />
+                </span>
+              ))}
+            </p>
+          );
+        }
+        const Lista = bloco.ordenada ? "ol" : "ul";
+        return (
+          <Lista key={i}>
+            {bloco.itens.map((item, j) => (
+              <li key={j}>
+                <Trechos trechos={item} />
+              </li>
+            ))}
+          </Lista>
+        );
+      })}
+    </div>
   );
 }

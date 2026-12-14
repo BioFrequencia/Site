@@ -105,20 +105,58 @@ export function situacaoDepoisDaFalha(
   return null;
 }
 
+/** Um trecho de texto, em negrito ou não. */
+export interface TrechoDaResposta {
+  texto: string;
+  negrito: boolean;
+}
+
+/** Parágrafo ou lista da resposta, para a tela montar sem HTML do modelo. */
+export type BlocoDaResposta =
+  | { tipo: "paragrafo"; linhas: TrechoDaResposta[][] }
+  | { tipo: "lista"; ordenada: boolean; itens: TrechoDaResposta[][] };
+
+const ITEM_SEM_ORDEM = /^[ \t]*(?:[*\-•])[ \t]+(.*)$/;
+const ITEM_NUMERADO = /^[ \t]*\d{1,3}[.)][ \t]+(.*)$/;
+
+function trechos(linha: string): TrechoDaResposta[] {
+  const limpa = linha.replace(/`([^`]*)`/g, "$1").replace(/__(.+?)__/g, "**$1**");
+  return limpa
+    .split(/\*\*(.+?)\*\*/g)
+    .map((texto, i) => ({ texto, negrito: i % 2 === 1 }))
+    .filter((trecho) => trecho.texto !== "");
+}
+
 /**
- * A resposta do modelo como texto simples: sem as marcas de formatação
- * (**negrito**, # títulos, `código`), com listas em "•" e no máximo uma
- * linha em branco seguida. A tela mostra as quebras de linha como vieram.
+ * A resposta do modelo (markdown simples) em parágrafos e listas: títulos
+ * (#) viram parágrafos, **negrito** é mantido e o resto das marcas sai.
+ * Também entende o formato antigo, com listas em "•".
  */
-export function textoSimples(resposta: string): string {
-  return resposta
-    .replace(/\r\n?/g, "\n")
-    .replace(/\*\*(.+?)\*\*/g, "$1")
-    .replace(/__(.+?)__/g, "$1")
-    .replace(/`([^`]*)`/g, "$1")
-    .replace(/^[ \t]*#{1,6}[ \t]+/gm, "")
-    .replace(/^([ \t]*)[*-][ \t]+/gm, "$1• ")
-    .replace(/[ \t]+$/gm, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+export function blocosDaResposta(resposta: string): BlocoDaResposta[] {
+  const blocos: BlocoDaResposta[] = [];
+  let atual: BlocoDaResposta | null = null;
+  for (const bruta of resposta.replace(/\r\n?/g, "\n").split("\n")) {
+    const linha = bruta.replace(/^[ \t]*#{1,6}[ \t]+/, "").trim();
+    if (!linha) {
+      atual = null;
+      continue;
+    }
+    const semOrdem = ITEM_SEM_ORDEM.exec(linha);
+    const numerado = semOrdem ? null : ITEM_NUMERADO.exec(linha);
+    const item = semOrdem ?? numerado;
+    if (item) {
+      const ordenada = !!numerado;
+      if (atual?.tipo !== "lista" || atual.ordenada !== ordenada) {
+        atual = { tipo: "lista", ordenada, itens: [] };
+        blocos.push(atual);
+      }
+      atual.itens.push(trechos(item[1]));
+    } else if (atual?.tipo === "paragrafo") {
+      atual.linhas.push(trechos(linha));
+    } else {
+      atual = { tipo: "paragrafo", linhas: [trechos(linha)] };
+      blocos.push(atual);
+    }
+  }
+  return blocos;
 }

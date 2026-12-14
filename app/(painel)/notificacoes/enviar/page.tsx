@@ -7,7 +7,7 @@ import { Topbar } from "@/components/Topbar";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
 import { tocarSom } from "@/lib/sons";
-import { formatarTelefone } from "@/lib/format";
+import { formatarTelefone, nomeDeExibicao } from "@/lib/format";
 import {
   alternarDestino,
   destinosSugeridos,
@@ -211,7 +211,7 @@ export default function EnviarMensagemPage() {
                   <span>
                     {aluno ? (
                       <>
-                        <b>{aluno.nome}</b> · {aluno.turma}
+                        <b>{nomeDeExibicao(aluno.nome)}</b> · {aluno.turma}
                       </>
                     ) : (
                       "Carregando…"
@@ -234,7 +234,7 @@ export default function EnviarMensagemPage() {
                   <div className="lista-escolha" role="listbox" aria-label="Alunos">
                     {filtrados.map((a) => (
                       <button type="button" role="option" aria-selected={false} key={a.id_aluno} onClick={() => setIdAluno(a.id_aluno)}>
-                        <span>{a.nome_aluno}</span>
+                        <span>{nomeDeExibicao(a.nome_aluno)}</span>
                         <span className="panel-meta">{a.turma ?? ""}</span>
                       </button>
                     ))}

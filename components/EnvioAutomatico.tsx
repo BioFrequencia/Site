@@ -80,7 +80,10 @@ export function AbaEnvioAutomatico({ irParaPlano }: { irParaPlano: () => void })
       </section>
 
       <details className="panel secao envio-avancado" open={temCanalProprio}>
-        <summary>Avançado: enviar pelo e-mail e pelo número da própria escola (opcional{incluido ? "" : ", do plano Pro"})</summary>
+        <summary>
+          <span>Avançado: enviar pelo e-mail e pelo número da própria escola (opcional{incluido ? "" : ", do plano Pro"})</span>
+          <Icon name="chevronDown" />
+        </summary>
         <p className="results-caption">
           Sem isso, os avisos do Pro saem pelo e-mail e pelo WhatsApp do BioFrequência. Cada escola usa os seus: um remetente ou número
           que já é de outra escola é recusado.
@@ -96,7 +99,7 @@ export function AbaEnvioAutomatico({ irParaPlano }: { irParaPlano: () => void })
             </span>
           </div>
         )}
-        <div className="grid-2 grid-iguais">
+        <div className="grid-2 grid-iguais grid-canais">
           {(["email", "whatsapp"] as const).map((tipo) => (
             <PainelCanal
               key={tipo}
@@ -219,7 +222,10 @@ function PainelCanal({
       {podeEditar && canal && !editando && !incluido && <p className="panel-meta">O envio de teste fica disponível no plano Pro.</p>}
 
       <details className="canal-envio-ajuda">
-        <summary>Como configurar</summary>
+        <summary>
+          <span>Como configurar</span>
+          <Icon name="chevronDown" />
+        </summary>
         {tipo === "email" ? <AjudaEmail /> : <AjudaWhatsapp />}
       </details>
 

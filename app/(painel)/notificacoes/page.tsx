@@ -9,7 +9,7 @@ import { Paginacao } from "@/components/Paginacao";
 import { Esqueleto } from "@/components/Esqueleto";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
-import { formatarDataHora, formatarTelefone } from "@/lib/format";
+import { formatarDataHora, formatarTelefone, nomeDeExibicao } from "@/lib/format";
 import { rotuloTipoAviso } from "@/lib/avisos";
 import { remetenteLegivel } from "@/lib/envio";
 import { acaoManualDaNotificacao, seloDoEnvio } from "@/lib/mensagens";
@@ -178,7 +178,7 @@ export default function NotificacoesPage() {
                   return (
                     <tr key={notificacao.id_notificacao}>
                       <td className="celula-titulo">
-                        <Link href={`/turmas/${notificacao.id_aluno}`}>{notificacao.nome_aluno}</Link>
+                        <Link href={`/turmas/${notificacao.id_aluno}`}>{nomeDeExibicao(notificacao.nome_aluno)}</Link>
                       </td>
                       <td data-label="Responsável">
                         {notificacao.nome_responsavel}
@@ -294,7 +294,7 @@ function MensagemNotificacao({ mensagem }: { mensagem: string }) {
       <a href={mensagem} target="_blank" rel="noopener noreferrer" className="btn btn-sm">
         Abrir no WhatsApp
       </a>
-      {texto && <div className="panel-meta" style={{ marginTop: 6 }}>{texto}</div>}
+      {texto && <div className="panel-meta" style={{ marginTop: 8 }}>{texto}</div>}
     </>
   );
 }

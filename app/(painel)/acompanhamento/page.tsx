@@ -9,7 +9,7 @@ import { Esqueleto } from "@/components/Esqueleto";
 import { Modal } from "@/components/Modal";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
-import { formatarDataHora } from "@/lib/format";
+import { formatarDataHora, nomeDeExibicao } from "@/lib/format";
 import { CANAIS_ACOMPANHAMENTO, type Acompanhamento, type AlunoFiltro } from "@/lib/types";
 
 export default function AcompanhamentoPage() {
@@ -72,7 +72,7 @@ export default function AcompanhamentoPage() {
                   <div className="timeline-card">
                     <div className="timeline-head">
                       <Link href={`/turmas/${registro.id_aluno}`} className="link-aluno">
-                        {registro.nome_aluno}
+                        {nomeDeExibicao(registro.nome_aluno)}
                       </Link>
                       <span className="tag">{registro.nome_sala ?? "Sem turma"}</span>
                       <span className="tag">{registro.canal}</span>
@@ -175,7 +175,7 @@ function ModalNovoRegistro({
           {alunoSelecionado ? (
             <div className="escolhido">
               <span>
-                <b>{alunoSelecionado.nome_aluno}</b> — {alunoSelecionado.turma ?? "Sem turma"}
+                <b>{nomeDeExibicao(alunoSelecionado.nome_aluno)}</b> — {alunoSelecionado.turma ?? "Sem turma"}
               </span>
               <button type="button" className="btn btn-sm" onClick={() => setAlunoSelecionado(null)}>
                 Trocar aluno
@@ -200,7 +200,7 @@ function ModalNovoRegistro({
                         setOpcoes([]);
                       }}
                     >
-                      <span>{aluno.nome_aluno}</span>
+                      <span>{nomeDeExibicao(aluno.nome_aluno)}</span>
                       <span className="panel-meta">{aluno.turma ?? "Sem turma"}</span>
                     </button>
                   ))}

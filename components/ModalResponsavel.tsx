@@ -5,7 +5,7 @@ import { Api } from "@/lib/api";
 import { Modal } from "./Modal";
 import { Icon } from "./Icon";
 import { useToast } from "./Toast";
-import { formatarCpf, formatarTelefone } from "@/lib/format";
+import { formatarCpf, formatarTelefone, nomeDeExibicao } from "@/lib/format";
 import {
   GENEROS_RESPONSAVEL,
   PARENTESCOS_SUGERIDOS,
@@ -120,7 +120,7 @@ export function ModalResponsavel({
       mostrarToast(resposta.mensagem, true);
       return;
     }
-    onSalvo(`${encontrado.nome_responsavel} agora também é responsável por ${escolhido.nome_aluno}.`);
+    onSalvo(`${encontrado.nome_responsavel} agora também é responsável por ${nomeDeExibicao(escolhido.nome_aluno)}.`);
   }
 
   async function cadastrar(evento: FormEvent) {
@@ -151,12 +151,12 @@ export function ModalResponsavel({
       mostrarToast(resposta.mensagem, true);
       return;
     }
-    onSalvo(`${nome.trim()} cadastrado(a) como responsável por ${escolhido.nome_aluno}.`);
+    onSalvo(`${nome.trim()} cadastrado(a) como responsável por ${nomeDeExibicao(escolhido.nome_aluno)}.`);
   }
 
   const campoParentesco = (
     <div className="modal-field">
-      <label htmlFor="parentescoResponsavel">Parentesco com {escolhido?.nome_aluno.split(" ")[0] ?? "o aluno"}</label>
+      <label htmlFor="parentescoResponsavel">Parentesco com {escolhido ? nomeDeExibicao(escolhido.nome_aluno) : "o aluno"}</label>
       <input
         id="parentescoResponsavel"
         list="parentescosSugeridos"
@@ -192,7 +192,7 @@ export function ModalResponsavel({
               {escolhido ? (
                 <div className="escolhido">
                   <span>
-                    <b>{escolhido.nome_aluno}</b>
+                    <b>{nomeDeExibicao(escolhido.nome_aluno)}</b>
                     {escolhido.turma && <> · {escolhido.turma}</>}
                   </span>
                   <button type="button" className="btn-text" onClick={() => setIdAluno(null)}>
@@ -211,7 +211,7 @@ export function ModalResponsavel({
                   <div className="lista-escolha" role="listbox" aria-label="Alunos">
                     {filtrados.map((a) => (
                       <button type="button" role="option" aria-selected={false} key={a.id_aluno} onClick={() => setIdAluno(a.id_aluno)}>
-                        <span>{a.nome_aluno}</span>
+                        <span>{nomeDeExibicao(a.nome_aluno)}</span>
                         <span className="panel-meta">{a.turma ?? ""}</span>
                       </button>
                     ))}
@@ -262,12 +262,12 @@ export function ModalResponsavel({
               </div>
               <div className="panel-meta">
                 Avisos por {ROTULOS_CANAL_RESPONSAVEL[encontrado.canal_preferido ?? "whatsapp"]} · já acompanha{" "}
-                {encontrado.alunos.map((a) => `${a.nome_aluno} (${a.nome_sala})`).join(", ")}
+                {encontrado.alunos.map((a) => `${nomeDeExibicao(a.nome_aluno)} (${a.nome_sala})`).join(", ")}
               </div>
             </div>
           </div>
           {jaVinculado ? (
-            <p className="results-caption">Esta pessoa já é responsável por {escolhido?.nome_aluno}.</p>
+            <p className="results-caption">Esta pessoa já é responsável por {nomeDeExibicao(escolhido?.nome_aluno)}.</p>
           ) : (
             campoParentesco
           )}
@@ -277,7 +277,7 @@ export function ModalResponsavel({
               Voltar
             </button>
             <button type="button" className="btn btn-primary" onClick={vincular} disabled={enviando || jaVinculado} aria-busy={enviando}>
-              {enviando ? "Vinculando…" : `Vincular a ${escolhido?.nome_aluno.split(" ")[0] ?? "o aluno"}`}
+              {enviando ? "Vinculando…" : `Vincular a ${escolhido ? nomeDeExibicao(escolhido.nome_aluno) : "o aluno"}`}
             </button>
           </div>
         </div>
@@ -448,7 +448,7 @@ export function ModalEditarResponsavel({
         <EscolhaCanal canal={canal} onMudar={setCanal} />
         {idAluno && (
           <div className="modal-field">
-            <label htmlFor="editarParentesco">Parentesco com {nomeAluno?.split(" ")[0] ?? "o aluno"}</label>
+            <label htmlFor="editarParentesco">Parentesco com {nomeAluno ? nomeDeExibicao(nomeAluno) : "o aluno"}</label>
             <input
               id="editarParentesco"
               list="parentescosEdicao"

@@ -7,7 +7,7 @@ import { Topbar } from "@/components/Topbar";
 import { Esqueleto } from "@/components/Esqueleto";
 import { Icon } from "@/components/Icon";
 import { GraficoEntradasSaidas } from "@/components/Graficos";
-import { classeBadgePrioridade, dataPorExtenso, formatarData, formatarPercentual, nomeMesLongo, rotuloPrioridade } from "@/lib/format";
+import { classeBadgePrioridade, dataPorExtenso, formatarData, formatarPercentual, nomeMesLongo, rotuloPrioridade, nomeDeExibicao } from "@/lib/format";
 import { barraPontualidade } from "@/lib/graficos";
 import type { Dashboard } from "@/lib/types";
 
@@ -192,7 +192,7 @@ export default function DashboardPage() {
                   {dados.prioridade_lista.map((alerta) => (
                     <tr key={alerta.id_alerta}>
                       <td className="celula-titulo">
-                        <div className="student-name">{alerta.nome_aluno}</div>
+                        <div className="student-name">{nomeDeExibicao(alerta.nome_aluno)}</div>
                         <div className="student-turma">{alerta.turma ?? "Sem turma"}</div>
                       </td>
                       <td data-label="Motivo">{alerta.motivo}</td>
@@ -200,7 +200,7 @@ export default function DashboardPage() {
                         <span className={classeBadgePrioridade(alerta.prioridade)}>{rotuloPrioridade(alerta.prioridade)}</span>
                       </td>
                       <td className="acoes celula-acoes">
-                        <Link href={`/turmas/${alerta.id_aluno}`} className="btn btn-sm" aria-label={`Ver o aluno ${alerta.nome_aluno}`}>
+                        <Link href={`/turmas/${alerta.id_aluno}`} className="btn btn-sm" aria-label={`Ver o aluno ${nomeDeExibicao(alerta.nome_aluno)}`}>
                           Ver aluno
                         </Link>
                       </td>

@@ -7,7 +7,7 @@ import { Topbar } from "@/components/Topbar";
 import { Esqueleto } from "@/components/Esqueleto";
 import { Icon } from "@/components/Icon";
 import { Paginacao } from "@/components/Paginacao";
-import { formatarDataHora } from "@/lib/format";
+import { formatarDataHora, nomeDeExibicao } from "@/lib/format";
 import type { HistoricoCorrecoes, TipoCancelavel } from "@/lib/types";
 
 const NOMES_TIPO: Record<TipoCancelavel, string> = {
@@ -68,7 +68,7 @@ export default function CorrecoesPage() {
         titulo="Histórico de correções"
         subtitulo={
           idAluno
-            ? `Registros de ${nomeDoAluno ?? "um aluno"} que foram cancelados ou restaurados.`
+            ? `Registros de ${nomeDoAluno ? nomeDeExibicao(nomeDoAluno) : "um aluno"} que foram cancelados ou restaurados.`
             : "Cada registro cancelado ou restaurado na escola: quem fez, quando, o motivo e como o registro estava."
         }
       />
@@ -114,7 +114,7 @@ export default function CorrecoesPage() {
                     <td className="celula-titulo tabular">{formatarDataHora(correcao.feito_em)}</td>
                     <td data-label="Aluno">
                       <Link href={`/turmas/${correcao.id_aluno}`} className="link-aluno">
-                        {correcao.nome_aluno}
+                        {nomeDeExibicao(correcao.nome_aluno)}
                       </Link>
                       {correcao.nome_sala && <div className="panel-meta">{correcao.nome_sala}</div>}
                     </td>

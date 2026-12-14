@@ -8,7 +8,7 @@ import { Modal } from "./Modal";
 import { Paginacao } from "./Paginacao";
 import { Esqueleto } from "./Esqueleto";
 import { useToast } from "./Toast";
-import { formatarData, plural } from "@/lib/format";
+import { formatarData, plural, nomeDeExibicao } from "@/lib/format";
 import {
   opcoesDeDestino,
   pedidoDoEncerramento,
@@ -268,7 +268,7 @@ function TurmaNoEncerramento({
             const idAluno = `destino-aluno-${aluno.id_aluno}`;
             return (
               <li key={aluno.id_aluno}>
-                <label htmlFor={idAluno}>{aluno.nome_aluno}</label>
+                <label htmlFor={idAluno}>{nomeDeExibicao(aluno.nome_aluno)}</label>
                 <select
                   id={idAluno}
                   className="filter-select"
@@ -361,8 +361,8 @@ function ExAlunos({ versao }: { versao: number }) {
               {lista.alunos.map((aluno) => (
                 <tr key={aluno.id_aluno}>
                   <td className="celula-titulo">
-                    <Link href={`/turmas/${aluno.id_aluno}`} className="link-forte">
-                      {aluno.nome_aluno}
+                    <Link href={`/turmas/${aluno.id_aluno}`} className="link-aluno">
+                      {nomeDeExibicao(aluno.nome_aluno)}
                     </Link>
                   </td>
                   <td data-label="Última turma">{aluno.turma ?? "-"}</td>

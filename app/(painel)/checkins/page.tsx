@@ -7,7 +7,7 @@ import { Topbar } from "@/components/Topbar";
 import { Esqueleto } from "@/components/Esqueleto";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
-import { formatarDataHora, horarioLocalEscola, iniciais, plural } from "@/lib/format";
+import { formatarDataHora, horarioLocalEscola, iniciais, plural, nomeDeExibicao } from "@/lib/format";
 import type { CheckinPendente } from "@/lib/types";
 
 // Mesma lógica de BioFrequencia/Windows/CheckinsPendentes.xaml.cs: a
@@ -39,7 +39,7 @@ export default function CheckinsPage() {
 
   async function confirmar(checkin: CheckinPendente) {
     const rotuloTipo = checkin.tipo === "atraso" ? "atraso" : "presença";
-    if (!confirm(`Confirmar o check-in de ${checkin.nome_aluno} e registrar como ${rotuloTipo} oficial?`)) return;
+    if (!confirm(`Confirmar o check-in de ${nomeDeExibicao(checkin.nome_aluno)} e registrar como ${rotuloTipo} oficial?`)) return;
 
     setConfirmando(checkin.id_checkin);
 
@@ -109,7 +109,7 @@ export default function CheckinsPage() {
                       <div className="student-cell">
                         <div className="avatar">{iniciais(checkin.nome_aluno)}</div>
                         <Link href={`/turmas/${checkin.id_aluno}`} className="student-name">
-                          {checkin.nome_aluno}
+                          {nomeDeExibicao(checkin.nome_aluno)}
                         </Link>
                       </div>
                     </td>

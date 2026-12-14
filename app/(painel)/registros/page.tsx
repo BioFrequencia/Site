@@ -9,7 +9,7 @@ import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
 import { ModalRegistro, useAvisoDoRegistro } from "@/components/ModalRegistro";
 import { ModalCorrecaoRegistro, type AlvoCorrecao } from "@/components/ModalCorrecaoRegistro";
-import { formatarData, formatarHora, hojeNaEscola, iniciais, rotuloOrigemAtraso } from "@/lib/format";
+import { formatarData, formatarHora, hojeNaEscola, iniciais, rotuloOrigemAtraso, nomeDeExibicao } from "@/lib/format";
 import type { AlunoFiltro, RegistrosDoDia, Sala, TipoRegistro } from "@/lib/types";
 import { MostrarMais, useListaParcial } from "@/components/MostrarMais";
 
@@ -85,7 +85,7 @@ export default function RegistrosPage() {
   /** "Ana Lima (6º A) · entrada atrasada às 07:31 de 19/11/2026" */
   function descrever(registro: RegistrosDoDia["registros"][number]): string {
     const tipo = registro.tipo === "atraso" ? "entrada atrasada" : "saída antecipada";
-    return `${registro.nome_aluno} (${registro.nome_sala}) · ${tipo} às ${formatarHora(registro.momento)} de ${formatarData(registro.momento)}`;
+    return `${nomeDeExibicao(registro.nome_aluno)} (${registro.nome_sala}) · ${tipo} às ${formatarHora(registro.momento)} de ${formatarData(registro.momento)}`;
   }
 
   const hoje = data === hojeNaEscola();
@@ -232,7 +232,7 @@ export default function RegistrosPage() {
                           <Link href={`/turmas/${registro.id_aluno}`} className="student-cell">
                             <div className="avatar">{iniciais(registro.nome_aluno)}</div>
                             <div>
-                              <div className="student-name">{registro.nome_aluno}</div>
+                              <div className="student-name">{nomeDeExibicao(registro.nome_aluno)}</div>
                               <div className="student-turma">{registro.nome_sala}</div>
                             </div>
                           </Link>
