@@ -8,6 +8,7 @@ import { CHAVE_API_URL_SALVA, apiUrlDoBuild, resolverApiUrl } from "./config";
 import { iniciarCarregamento } from "./carregamento";
 import { ehAssinaturaNecessaria } from "./plano";
 import type {
+  CicloAssinatura,
   AcaoEquipe,
   AjusteDeAssinatura,
   Alerta,
@@ -682,6 +683,7 @@ export const Api = {
   situacaoDoPlano: (opcoes?: OpcoesChamada) => post<SituacaoDoPlano>("assinatura/situacao.php", {}, opcoes),
   assinarPlano: (pedido: PedidoDeAssinatura) => post<SituacaoDoPlano>("assinatura/assinar.php", { ...pedido }),
   trocarPlano: (plano: PlanoEscola) => post<SituacaoDoPlano>("assinatura/trocarPlano.php", { plano }),
+  trocarCiclo: (ciclo: CicloAssinatura) => post<SituacaoDoPlano>("assinatura/trocarCiclo.php", { ciclo }),
   cancelarAssinatura: () => post<SituacaoDoPlano>("assinatura/cancelar.php", {}),
 
   // Assistente BioFrequência (IA do plano Pro): qualquer conta da equipe.

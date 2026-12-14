@@ -96,6 +96,7 @@ export function Modal({
   children,
   footer,
   fechavel = true,
+  className,
 }: {
   titulo: string;
   aberto: boolean;
@@ -103,6 +104,8 @@ export function Modal({
   children: ReactNode;
   footer?: ReactNode;
   fechavel?: boolean;
+  /** Classe a mais na janela (ex.: uma largura própria). */
+  className?: string;
 }) {
   const idTitulo = useId();
   const janela = useRef<HTMLDivElement>(null);
@@ -125,7 +128,7 @@ export function Modal({
       }}
     >
       {/* Leitores de tela anunciam como janela de diálogo, com o título. */}
-      <div ref={janela} className="modal" role="dialog" aria-modal="true" aria-labelledby={idTitulo} tabIndex={-1}>
+      <div ref={janela} className={className ? `modal ${className}` : "modal"} role="dialog" aria-modal="true" aria-labelledby={idTitulo} tabIndex={-1}>
         <div className="modal-head">
           <h3 id={idTitulo}>{titulo}</h3>
           {fechar && (

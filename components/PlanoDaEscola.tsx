@@ -1,23 +1,30 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatarData } from "@/lib/format";
 import {
+  acaoDoPlano,
+  anualPorMes,
   COBRANCAS_DOS_CICLOS,
   descricaoDaSituacao,
   digitosDoDocumento,
   economiaDoAnual,
   erroDoPedido,
   formatarPreco,
+  formatarPrecoCurto,
   NOMES_DOS_CICLOS,
   NOMES_DOS_PLANOS,
   planoDaSituacao,
+  precoCheioDoAnual,
   precoDoPlano,
   ROTULOS_SITUACAO_ASSINATURA,
   SUFIXOS_DOS_CICLOS,
   temAssinaturaViva,
+  TEXTO_BLOQUEIO_EQUIPE,
+  textoEmUsoHoje,
   textosDoPlano,
 } from "@/lib/plano";
 import type { CicloAssinatura, PedidoDeAssinatura, PlanoEscola, SituacaoAssinatura, SituacaoDoPlano } from "@/lib/types";
@@ -28,6 +35,7 @@ import { useToast } from "./Toast";
 
 const PLANOS: PlanoEscola[] = ["basico", "pro"];
 const CICLOS: CicloAssinatura[] = ["mensal", "anual"];
+const PLANO_EM_DESTAQUE: PlanoEscola = "pro";
 
 const CLASSE_SITUACAO: Record<SituacaoAssinatura, string> = {
   sem_assinatura: "badge badge--neutral",
@@ -39,24 +47,14 @@ const CLASSE_SITUACAO: Record<SituacaoAssinatura, string> = {
 };
 
 /**
- * Escola > Plano: o plano da escola, os dois planos lado a lado e, para a
- * gestão, assinar (quem paga: normalmente o CNPJ da APM), pagar pela
- * página do Asaas, trocar de plano e cancelar. O resto da equipe só vê.
- * Abre mesmo com a escola bloqueada: é daqui que ela volta a usar.
+ * A situação do plano (assinatura/situacao.php), lida de novo sozinha ao
+ * voltar para a aba (depois de pagar na página do Asaas, em outra aba).
+ * aplicar: guarda a situação nova e atualiza o plano da sessão.
  */
-export function AbaPlano() {
+function useSituacaoDoPlano() {
   const { atualizarPlano } = useAuth();
-  const { mostrarToast } = useToast();
   const [situacao, setSituacao] = useState<SituacaoDoPlano | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [atualizando, setAtualizando] = useState(false);
-  const [escolhido, setEscolhido] = useState<PlanoEscola | null>(null);
-  const [cicloEscolhido, setCicloEscolhido] = useState<CicloAssinatura>("mensal");
-  const [trocandoPara, setTrocandoPara] = useState<PlanoEscola | null>(null);
-  const [cancelando, setCancelando] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
-  // A API disse que não há assinatura para trocar (ex.: paga por fora): mostra o "assinar".
-  const [semAssinaturaNoAsaas, setSemAssinaturaNoAsaas] = useState(false);
 
   const aplicar = useCallback(
     (nova: SituacaoDoPlano) => {
@@ -81,7 +79,6 @@ export function AbaPlano() {
 
   useEffect(() => {
     carregar();
-    // Depois de pagar na página do Asaas (outra aba), a situação volta atualizada.
     function aoVoltar() {
       if (document.visibilityState === "visible") void carregar(true);
     }
@@ -89,60 +86,58 @@ export function AbaPlano() {
     return () => document.removeEventListener("visibilitychange", aoVoltar);
   }, [carregar]);
 
+  return { situacao, erro, aplicar, carregar };
+}
+
+/** O botão "Atualizar status": lê a situação de novo, com o ícone girando enquanto lê. */
+function BotaoAtualizarStatus({ carregar }: { carregar: () => Promise<void> }) {
+  const [atualizando, setAtualizando] = useState(false);
   async function atualizar() {
     setAtualizando(true);
     await carregar();
     setAtualizando(false);
   }
+  return (
+    <button type="button" className="btn" onClick={atualizar} disabled={atualizando} aria-busy={atualizando}>
+      <span className={atualizando ? "icone-girando" : undefined} aria-hidden="true">
+        <Icon name="refresh" />
+      </span>
+      {atualizando ? "Atualizando…" : "Atualizar status"}
+    </button>
+  );
+}
+
+/** Pagar agora: a página do Asaas em outra aba (só a gestão, com cobrança em aberto). */
+function precisaPagar(s: SituacaoDoPlano, viva: boolean): boolean {
+  return s.pode_gerenciar && s.cobranca_ativa && viva && (s.situacao !== "ativa" || s.acesso === "bloqueado");
+}
+
+function BotaoPagar({ link }: { link: string }) {
+  return (
+    <a href={link} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+      Pagar agora
+      <span className="sr-only"> (abre a página de pagamento em outra aba)</span>
+    </a>
+  );
+}
+
+/**
+ * Escola > Plano: o resumo do plano da escola e, para a gestão, o botão
+ * que abre o modal dos planos (assinar, trocar de plano ou de forma de
+ * cobrança e cancelar). O resto da equipe só vê.
+ */
+export function AbaPlano() {
+  const { situacao, erro, aplicar, carregar } = useSituacaoDoPlano();
+  const [modalAberto, setModalAberto] = useState(false);
 
   if (erro) return <div className="error-block">{erro}</div>;
   if (!situacao) return <Esqueleto variante="cartoes" texto="Carregando o plano da escola…" />;
 
   const gestao = situacao.pode_gerenciar;
   const cobranca = situacao.cobranca_ativa;
-  const viva = temAssinaturaViva(situacao.situacao) && !semAssinaturaNoAsaas;
-  const cortesia = situacao.situacao === "cortesia";
-  const podeAssinar = gestao && cobranca && !viva && !cortesia;
-  const planoAtual: PlanoEscola | null = cortesia ? "pro" : viva ? situacao.plano : null;
-  // Com assinatura, os preços são os do ciclo dela; sem, os do ciclo escolhido aqui.
-  const ciclo: CicloAssinatura = viva ? (situacao.ciclo ?? "mensal") : cicloEscolhido;
-  const precoDe = (plano: PlanoEscola) => precoDoPlano(situacao.planos, plano, ciclo);
-  const aPagar = gestao && cobranca && viva && (situacao.situacao !== "ativa" || situacao.acesso === "bloqueado");
-
-  async function trocar(plano: PlanoEscola) {
-    setOcupado(true);
-    const resposta = await Api.trocarPlano(plano);
-    setOcupado(false);
-    setTrocandoPara(null);
-    if (resposta.sucesso && resposta.dados) {
-      aplicar(resposta.dados);
-      mostrarToast(resposta.mensagem);
-      return;
-    }
-    if ((resposta.dados as { codigo?: string } | null)?.codigo === "sem_assinatura") setSemAssinaturaNoAsaas(true);
-    mostrarToast(resposta.mensagem, true);
-  }
-
-  async function cancelar() {
-    setOcupado(true);
-    const resposta = await Api.cancelarAssinatura();
-    setOcupado(false);
-    setCancelando(false);
-    if (resposta.sucesso && resposta.dados) {
-      aplicar(resposta.dados);
-      mostrarToast(resposta.mensagem);
-      return;
-    }
-    if ((resposta.dados as { codigo?: string } | null)?.codigo === "sem_assinatura") setSemAssinaturaNoAsaas(true);
-    mostrarToast(resposta.mensagem, true);
-  }
-
-  function aoAssinar(nova: SituacaoDoPlano, mensagem: string) {
-    setEscolhido(null);
-    setSemAssinaturaNoAsaas(false);
-    aplicar(nova);
-    mostrarToast(mensagem);
-  }
+  const viva = temAssinaturaViva(situacao.situacao);
+  const ciclo: CicloAssinatura = situacao.ciclo ?? "mensal";
+  const aPagar = precisaPagar(situacao, viva);
 
   return (
     <>
@@ -154,14 +149,19 @@ export function AbaPlano() {
         <p className="results-caption">{descricaoDaSituacao(situacao)}</p>
         {cobranca && (
           <dl className="lista-dados">
+            {viva && situacao.plano && (
+              <div>
+                <dt>Plano</dt>
+                <dd>
+                  {NOMES_DOS_PLANOS[situacao.plano]} · {NOMES_DOS_CICLOS[ciclo].toLowerCase()}
+                </dd>
+              </div>
+            )}
             <div>
               <dt>Em uso hoje</dt>
-              <dd>
-                {NOMES_DOS_PLANOS[situacao.plano_efetivo]} ·{" "}
-                {situacao.recursos.envio_automatico ? "avisos às famílias saem sozinhos" : "avisos às famílias pela escola, com um clique"}
-              </dd>
+              <dd>{textoEmUsoHoje(situacao)}</dd>
             </div>
-            {situacao.recursos.software_desktop !== undefined && (
+            {situacao.recursos.software_desktop !== undefined && situacao.acesso !== "bloqueado" && (
               <div>
                 <dt>Software desktop</dt>
                 <dd>
@@ -169,12 +169,6 @@ export function AbaPlano() {
                     ? "liberado para a equipe (Windows)"
                     : "faz parte do Pro: no Básico, a escola usa pelo site e pelo tablet"}
                 </dd>
-              </div>
-            )}
-            {viva && (
-              <div>
-                <dt>Cobrança</dt>
-                <dd>{NOMES_DOS_CICLOS[ciclo]}</dd>
               </div>
             )}
             {typeof situacao.limite_contas === "number" && (
@@ -185,7 +179,7 @@ export function AbaPlano() {
             )}
             {situacao.vencimento && (
               <div>
-                <dt>Próximo vencimento</dt>
+                <dt>Próxima cobrança</dt>
                 <dd>{formatarData(situacao.vencimento)}</dd>
               </div>
             )}
@@ -221,147 +215,354 @@ export function AbaPlano() {
         )}
 
         {aPagar && (
-          <>
-            {situacao.link_pagamento ? (
-              <p className="results-caption">
-                Na página de pagamento (Asaas) a escola escolhe <b>Pix ou boleto</b> (ou cartão). Depois de pagar, volte para esta
-                aba: a situação se atualiza sozinha em alguns instantes.
-              </p>
-            ) : (
-              <p className="results-caption">O link para pagar a {COBRANCAS_DOS_CICLOS[ciclo]} aparece aqui em instantes. Clique em Atualizar.</p>
-            )}
-          </>
+          <p className="results-caption">
+            {situacao.link_pagamento
+              ? "Na página de pagamento (Asaas) a escola escolhe Pix, boleto ou cartão. Depois de pagar, volte para esta aba: a situação se atualiza sozinha."
+              : `O link para pagar a ${COBRANCAS_DOS_CICLOS[ciclo]} aparece aqui em instantes. Clique em "Atualizar status".`}
+          </p>
         )}
 
         <div className="plano-cartao-acoes">
-          {aPagar && situacao.link_pagamento && (
-            <a href={situacao.link_pagamento} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
-              Pagar agora
-              <span className="sr-only"> (abre a página de pagamento em outra aba)</span>
-            </a>
-          )}
-          <button type="button" className="btn" onClick={atualizar} disabled={atualizando} aria-busy={atualizando}>
-            <Icon name="refresh" /> {atualizando ? "Atualizando…" : "Atualizar"}
+          {aPagar && situacao.link_pagamento && <BotaoPagar link={situacao.link_pagamento} />}
+          <button type="button" className={aPagar ? "btn" : "btn btn-primary"} onClick={() => setModalAberto(true)}>
+            <Icon name="sliders" /> {gestao && cobranca ? (viva ? "Gerenciar plano" : "Escolher um plano") : "Ver os planos"}
           </button>
-          {gestao && viva && (
-            <button type="button" className="btn btn-danger" onClick={() => setCancelando(true)}>
-              Cancelar a assinatura
-            </button>
-          )}
+          <BotaoAtualizarStatus carregar={() => carregar()} />
         </div>
         {!gestao && cobranca && <p className="panel-meta">Só a gestão da escola escolhe o plano e faz o pagamento.</p>}
-        {gestao && viva && (
-          <p className="panel-meta">
-            Para passar de {ciclo === "anual" ? "anual para mensal" : "mensal para anual"}, cancele a assinatura e assine de novo
-            escolhendo a outra forma de cobrança.
-          </p>
-        )}
       </section>
 
-      {!cobranca && (
-        <div className="aviso-plano" role="status">
-          <Icon name="info" />
-          <span>A cobrança ainda não foi ligada: nada a pagar por enquanto. Os planos abaixo valem quando ela for ligada.</span>
-        </div>
-      )}
+      <ModalPlanos aberto={modalAberto} onFechar={() => setModalAberto(false)} situacao={situacao} aplicar={aplicar} carregar={carregar} />
+    </>
+  );
+}
 
-      {!viva && !cortesia && (
-        <div className="abas-conta" role="radiogroup" aria-label="Forma de cobrança">
+/**
+ * A escola bloqueada: o modal dos planos sem como fechar. A gestão assina
+ * ou paga por ele; o resto da equipe vê os planos e o aviso. Sempre com
+ * "Sair" e o suporte (Suporte e Minha conta seguem abertos).
+ */
+export function PlanosBloqueados() {
+  const { situacao, erro, aplicar, carregar } = useSituacaoDoPlano();
+  if (situacao) return <ModalPlanos aberto bloqueado situacao={situacao} aplicar={aplicar} carregar={carregar} />;
+  return (
+    <Modal titulo="Acesso da escola bloqueado" aberto fechavel={false} className="modal--planos" footer={<RodapeBloqueado carregar={carregar} />}>
+      {erro ? <div className="error-block">{erro}</div> : <Esqueleto variante="cartoes" texto="Carregando os planos…" />}
+    </Modal>
+  );
+}
+
+function RodapeBloqueado({ carregar }: { carregar: () => Promise<void> }) {
+  const { logout } = useAuth();
+  return (
+    <>
+      <Link href="/suporte" className="btn">
+        <Icon name="headset" /> Falar com o suporte
+      </Link>
+      <BotaoAtualizarStatus carregar={carregar} />
+      <button type="button" className="btn" onClick={logout}>
+        <Icon name="logout" /> Sair
+      </button>
+    </>
+  );
+}
+
+/** Os preços do plano no ciclo: no anual, o cheio (12 mensalidades) riscado, o anual e quanto economiza. */
+function PrecoDoPlano({ situacao, plano, ciclo }: { situacao: SituacaoDoPlano; plano: PlanoEscola; ciclo: CicloAssinatura }) {
+  const preco = precoDoPlano(situacao.planos, plano, ciclo);
+  if (preco === null) return <p className="panel-meta">Preço indisponível no momento. Clique em &quot;Atualizar status&quot;.</p>;
+  const cheio = precoCheioDoAnual(situacao.planos, plano);
+  const economia = economiaDoAnual(situacao.planos, plano);
+  const porMes = anualPorMes(situacao.planos, plano);
+  const anualComDesconto = ciclo === "anual" && cheio !== null && economia > 0;
+  return (
+    // A chave pelo ciclo refaz a entrada suave ao trocar Mensal/Anual.
+    <div key={ciclo} className="plano-preco-bloco">
+      <p className="plano-preco">
+        {anualComDesconto && (
+          <s className="plano-preco-cheio">
+            <span className="sr-only">de </span>
+            {formatarPrecoCurto(cheio)}
+            <span className="sr-only"> por </span>
+          </s>
+        )}{" "}
+        {formatarPrecoCurto(preco)}
+        <small>{SUFIXOS_DOS_CICLOS[ciclo]}, por escola</small>
+      </p>
+      {anualComDesconto && porMes !== null && (
+        <p className="plano-economia">
+          equivale a {formatarPrecoCurto(porMes)}/mês, economia de {formatarPrecoCurto(economia)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * O modal dos planos: faixa da marca no topo, Mensal/Anual, os dois
+ * planos lado a lado (o Pro em destaque) e o que a gestão pode fazer com
+ * cada um. bloqueado: não fecha (sem X, Esc nem clique fora).
+ */
+export function ModalPlanos({
+  aberto,
+  onFechar,
+  bloqueado = false,
+  situacao,
+  aplicar,
+  carregar,
+}: {
+  aberto: boolean;
+  onFechar?: () => void;
+  bloqueado?: boolean;
+  situacao: SituacaoDoPlano;
+  aplicar: (nova: SituacaoDoPlano) => void;
+  carregar: () => Promise<void>;
+}) {
+  const { mostrarToast } = useToast();
+  const [cicloEscolhido, setCicloEscolhido] = useState<CicloAssinatura>(situacao.ciclo ?? "mensal");
+  const [escolhido, setEscolhido] = useState<PlanoEscola | null>(null);
+  const [trocandoPara, setTrocandoPara] = useState<PlanoEscola | null>(null);
+  const [trocandoCiclo, setTrocandoCiclo] = useState<CicloAssinatura | null>(null);
+  const [cancelando, setCancelando] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  // A API disse que não há assinatura para trocar (ex.: paga por fora): mostra o "assinar".
+  const [semAssinaturaNoAsaas, setSemAssinaturaNoAsaas] = useState(false);
+
+  const gestao = situacao.pode_gerenciar;
+  const cobranca = situacao.cobranca_ativa;
+  const viva = temAssinaturaViva(situacao.situacao) && !semAssinaturaNoAsaas;
+  const cortesia = situacao.situacao === "cortesia";
+  const cicloAtual: CicloAssinatura = situacao.ciclo ?? "mensal";
+  const ciclo = cicloEscolhido;
+  const aPagar = precisaPagar(situacao, viva);
+  const titulo = bloqueado ? (gestao ? "Escolha um plano para continuar" : "Acesso da escola bloqueado") : "Planos do BioFrequência";
+
+  async function executar(chamada: () => ReturnType<typeof Api.trocarPlano>, aoTerminar: () => void) {
+    setOcupado(true);
+    const resposta = await chamada();
+    setOcupado(false);
+    aoTerminar();
+    if (resposta.sucesso && resposta.dados) {
+      aplicar(resposta.dados);
+      mostrarToast(resposta.mensagem);
+      return;
+    }
+    if ((resposta.dados as { codigo?: string } | null)?.codigo === "sem_assinatura") setSemAssinaturaNoAsaas(true);
+    mostrarToast(resposta.mensagem, true);
+  }
+
+  function aoAssinar(nova: SituacaoDoPlano, mensagem: string) {
+    setEscolhido(null);
+    setSemAssinaturaNoAsaas(false);
+    aplicar(nova);
+    mostrarToast(mensagem);
+  }
+
+  const rodape = bloqueado ? (
+    <RodapeBloqueado carregar={carregar} />
+  ) : (
+    <button type="button" className="btn" onClick={onFechar}>
+      Fechar
+    </button>
+  );
+
+  return (
+    <>
+      <Modal titulo={titulo} aberto={aberto} onFechar={onFechar} fechavel={!bloqueado} className="modal--planos" footer={rodape}>
+        {bloqueado && (
+          <div className="aviso-plano aviso-plano--perigo planos-bloqueio" role="status">
+            <Icon name="lock" />
+            <span>
+              {gestao ? situacao.mensagem_acesso || "O acesso da escola está bloqueado até um plano ser pago." : TEXTO_BLOQUEIO_EQUIPE} Nenhum
+              dado foi apagado: assim que o plano for regularizado, tudo volta como estava.
+            </span>
+          </div>
+        )}
+
+        {cobranca && (viva || cortesia) && (
+          <dl className="lista-dados planos-resumo">
+            <div>
+              <dt>Plano atual</dt>
+              <dd>
+                {cortesia ? "Pro · cortesia" : `${NOMES_DOS_PLANOS[situacao.plano ?? situacao.plano_efetivo]} · ${NOMES_DOS_CICLOS[cicloAtual].toLowerCase()}`}
+              </dd>
+            </div>
+            {viva && situacao.vencimento && (
+              <div>
+                <dt>Próxima cobrança</dt>
+                <dd>{formatarData(situacao.vencimento)}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+        {cobranca && (viva || cortesia) && <p className="results-caption">{descricaoDaSituacao(situacao)}</p>}
+        {cortesia && gestao && (
+          <p className="results-caption">Quando quiser, a escola pode assinar um plano, mensal ou anual: a cortesia continua até a assinatura começar.</p>
+        )}
+        {aPagar && situacao.link_pagamento && (
+          <div className="plano-cartao-acoes planos-pagar">
+            <BotaoPagar link={situacao.link_pagamento} />
+            <span className="panel-meta">Pix, boleto ou cartão. Depois de pagar, a situação se atualiza sozinha ao voltar para esta aba.</span>
+          </div>
+        )}
+        {!cobranca && (
+          <div className="aviso-plano" role="status">
+            <Icon name="info" />
+            <span>A cobrança ainda não foi ligada: nada a pagar por enquanto. Os planos abaixo valem quando ela for ligada.</span>
+          </div>
+        )}
+
+        <div className="abas-conta planos-ciclos" role="radiogroup" aria-label="Forma de cobrança">
           {CICLOS.map((opcao) => (
             <button
               key={opcao}
               type="button"
               role="radio"
-              aria-checked={cicloEscolhido === opcao}
-              className={`filter-pill${cicloEscolhido === opcao ? " active" : ""}`}
-              onClick={() => setCicloEscolhido(opcao)}
+              aria-checked={ciclo === opcao}
+              className={`filter-pill${ciclo === opcao ? " active" : ""}`}
+              onClick={() => {
+                setCicloEscolhido(opcao);
+                setEscolhido(null);
+              }}
             >
               {NOMES_DOS_CICLOS[opcao]}
             </button>
           ))}
         </div>
-      )}
 
-      <div className="plano-cartoes">
-        {PLANOS.map((plano) => {
-          const atual = planoAtual === plano;
-          const pendente = situacao.plano_pendente === plano;
-          return (
-            <section key={plano} className={`panel plano-cartao${atual ? " plano-cartao--atual" : ""}`} aria-labelledby={`plano-${plano}`}>
-              <div className="plano-cartao-topo">
-                <h3 id={`plano-${plano}`}>{NOMES_DOS_PLANOS[plano]}</h3>
-                {atual && <span className="badge badge--pendente">Plano atual</span>}
-                {pendente && <span className="badge badge--atencao">Troca pedida</span>}
-              </div>
-              <p className="plano-preco">
-                {formatarPreco(precoDe(plano))} <small>{ciclo === "anual" ? "por ano" : "por mês"}, por escola</small>
-              </p>
-              {ciclo === "anual" && economiaDoAnual(situacao.planos, plano) > 0 && (
-                <p className="panel-meta">
-                  Economia de {formatarPreco(economiaDoAnual(situacao.planos, plano))} por ano em relação a 12 mensalidades de{" "}
-                  {formatarPreco(precoDoPlano(situacao.planos, plano, "mensal"))}.
-                </p>
-              )}
-              <ul className="plano-recursos">
-                {textosDoPlano(situacao.planos, plano).map((recurso) => (
-                  <li key={recurso}>
-                    <Icon name="check" />
-                    <span>{recurso}</span>
-                  </li>
-                ))}
-              </ul>
-              {gestao && cobranca && (
-                <div className="plano-cartao-acoes">
-                  {podeAssinar && (
-                    <button
-                      type="button"
-                      className={escolhido === plano ? "btn btn-primary" : "btn"}
-                      aria-pressed={escolhido === plano}
-                      onClick={() => setEscolhido(plano)}
-                    >
-                      Escolher o {NOMES_DOS_PLANOS[plano]} {ciclo === "anual" ? "anual" : "mensal"}
-                    </button>
-                  )}
-                  {viva && !atual && !pendente && (
-                    <button type="button" className="btn" onClick={() => setTrocandoPara(plano)}>
-                      Trocar para o {NOMES_DOS_PLANOS[plano]}
-                    </button>
-                  )}
-                  {viva && atual && situacao.plano_pendente !== null && (
-                    <button type="button" className="btn" onClick={() => setTrocandoPara(plano)}>
-                      Continuar no {NOMES_DOS_PLANOS[plano]} (desfazer a troca)
-                    </button>
-                  )}
+        <div className="plano-cartoes">
+          {PLANOS.map((plano) => {
+            const acao = acaoDoPlano(situacao, plano, ciclo, viva);
+            const destaque = plano === PLANO_EM_DESTAQUE;
+            const precoNoCiclo = precoDoPlano(situacao.planos, plano, ciclo);
+            const classe = ["panel", "plano-cartao", destaque && "plano-cartao--destaque", acao === "atual" && "plano-cartao--atual"]
+              .filter(Boolean)
+              .join(" ");
+            return (
+              <section key={plano} className={classe} aria-labelledby={`plano-${plano}`}>
+                <div className="plano-cartao-topo">
+                  <h3 id={`plano-${plano}`}>{NOMES_DOS_PLANOS[plano]}</h3>
+                  <span className="plano-cartao-selos">
+                    {destaque && <span className="badge plano-selo">Mais escolhido</span>}
+                    {acao === "atual" && <span className="badge badge--pendente">Plano atual</span>}
+                    {cortesia && plano === "pro" && <span className="badge badge--enviada">Cortesia</span>}
+                    {viva && situacao.plano_pendente === plano && <span className="badge badge--atencao">Troca pedida</span>}
+                  </span>
                 </div>
-              )}
-            </section>
-          );
-        })}
-      </div>
+                <PrecoDoPlano situacao={situacao} plano={plano} ciclo={ciclo} />
+                <ul className="plano-recursos">
+                  {textosDoPlano(situacao.planos, plano).map((recurso) => (
+                    <li key={recurso}>
+                      <Icon name="check" />
+                      <span>{recurso}</span>
+                    </li>
+                  ))}
+                </ul>
+                {precoNoCiclo !== null && acao !== null && acao !== "atual" && (
+                  <div className="plano-cartao-acoes">
+                    {acao === "assinar" && (
+                      <button
+                        type="button"
+                        className={escolhido === plano || destaque ? "btn btn-primary" : "btn"}
+                        aria-pressed={escolhido === plano}
+                        onClick={() => setEscolhido(plano)}
+                      >
+                        Assinar o {NOMES_DOS_PLANOS[plano]} {ciclo}
+                      </button>
+                    )}
+                    {acao === "trocar_plano" && (
+                      <button type="button" className="btn btn-primary" onClick={() => setTrocandoPara(plano)}>
+                        Trocar para o {NOMES_DOS_PLANOS[plano]}
+                      </button>
+                    )}
+                    {acao === "desfazer_troca" && (
+                      <button type="button" className="btn" onClick={() => setTrocandoPara(plano)}>
+                        Continuar no {NOMES_DOS_PLANOS[plano]} (desfazer a troca)
+                      </button>
+                    )}
+                    {acao === "trocar_ciclo" && (
+                      <button type="button" className="btn btn-primary" onClick={() => setTrocandoCiclo(ciclo)}>
+                        Mudar para o {ciclo}
+                      </button>
+                    )}
+                    {acao === "um_de_cada_vez" && (
+                      <p className="panel-meta">
+                        Troque um de cada vez: primeiro o plano (no {cicloAtual}), depois a forma de cobrança.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
 
-      {podeAssinar && escolhido && (
-        <FormularioAssinatura
-          plano={escolhido}
-          ciclo={cicloEscolhido}
-          preco={precoDe(escolhido)}
-          pagador={situacao.pagador ?? null}
-          aoCancelar={() => setEscolhido(null)}
-          aoAssinar={aoAssinar}
-        />
-      )}
+        {gestao && cobranca && escolhido && acaoDoPlano(situacao, escolhido, ciclo, viva) === "assinar" && (
+          <FormularioAssinatura
+            plano={escolhido}
+            ciclo={ciclo}
+            preco={precoDoPlano(situacao.planos, escolhido, ciclo) ?? 0}
+            pagador={situacao.pagador ?? null}
+            aoCancelar={() => setEscolhido(null)}
+            aoAssinar={aoAssinar}
+          />
+        )}
+
+        {gestao && viva && (
+          <p className="panel-meta planos-cancelar">
+            Mudar de plano ou de forma de cobrança vale a partir da próxima cobrança, sem cobrança proporcional.{" "}
+            <button type="button" className="btn-link btn-link--perigo" onClick={() => setCancelando(true)}>
+              Cancelar a assinatura
+            </button>
+          </p>
+        )}
+        {!gestao && cobranca && <p className="panel-meta">Só a gestão da escola escolhe o plano e faz o pagamento.</p>}
+      </Modal>
 
       <Modal
         titulo={trocandoPara ? `Trocar para o ${NOMES_DOS_PLANOS[trocandoPara]}?` : ""}
         aberto={trocandoPara !== null}
         onFechar={() => setTrocandoPara(null)}
       >
-        {trocandoPara && <p className="results-caption">{textoDaTroca(situacao, trocandoPara, formatarPreco(precoDe(trocandoPara)), ciclo)}</p>}
+        {trocandoPara && (
+          <p className="results-caption">
+            {textoDaTroca(situacao, trocandoPara, formatarPreco(precoDoPlano(situacao.planos, trocandoPara, cicloAtual) ?? 0), cicloAtual)}
+          </p>
+        )}
         <div className="modal-actions">
           <button type="button" className="btn" onClick={() => setTrocandoPara(null)} disabled={ocupado}>
             Voltar
           </button>
-          <button type="button" className="btn btn-primary" onClick={() => trocandoPara && trocar(trocandoPara)} disabled={ocupado} aria-busy={ocupado}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => trocandoPara && executar(() => Api.trocarPlano(trocandoPara), () => setTrocandoPara(null))}
+            disabled={ocupado}
+            aria-busy={ocupado}
+          >
             {ocupado ? "Trocando…" : "Confirmar"}
+          </button>
+        </div>
+      </Modal>
+
+      <Modal
+        titulo={trocandoCiclo ? `Mudar para o ${trocandoCiclo}?` : ""}
+        aberto={trocandoCiclo !== null}
+        onFechar={() => setTrocandoCiclo(null)}
+      >
+        {trocandoCiclo && <p className="results-caption">{textoDaTrocaDeCiclo(situacao, trocandoCiclo)}</p>}
+        <div className="modal-actions">
+          <button type="button" className="btn" onClick={() => setTrocandoCiclo(null)} disabled={ocupado}>
+            Voltar
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => trocandoCiclo && executar(() => Api.trocarCiclo(trocandoCiclo), () => setTrocandoCiclo(null))}
+            disabled={ocupado}
+            aria-busy={ocupado}
+          >
+            {ocupado ? "Mudando…" : "Confirmar"}
           </button>
         </div>
       </Modal>
@@ -376,12 +577,33 @@ export function AbaPlano() {
           <button type="button" className="btn" onClick={() => setCancelando(false)} disabled={ocupado}>
             Manter a assinatura
           </button>
-          <button type="button" className="btn btn-danger" onClick={cancelar} disabled={ocupado} aria-busy={ocupado}>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => executar(() => Api.cancelarAssinatura(), () => setCancelando(false))}
+            disabled={ocupado}
+            aria-busy={ocupado}
+          >
             {ocupado ? "Cancelando…" : "Cancelar a assinatura"}
           </button>
         </div>
       </Modal>
     </>
+  );
+}
+
+/** O que acontece com a troca entre mensal e anual, como a API faz (assinatura/trocarCiclo.php). */
+function textoDaTrocaDeCiclo(situacao: SituacaoDoPlano, ciclo: CicloAssinatura): string {
+  const plano = situacao.plano_pendente ?? situacao.plano ?? situacao.plano_efetivo;
+  const valor = precoDoPlano(situacao.planos, plano, ciclo);
+  const preco = valor === null ? `o valor ${ciclo} do ${NOMES_DOS_PLANOS[plano]}` : `${formatarPreco(valor)}${SUFIXOS_DOS_CICLOS[ciclo]}`;
+  if (situacao.situacao === "aguardando_pagamento") {
+    return `A cobrança em aberto passa a ser de ${preco} (${NOMES_DOS_PLANOS[plano]} ${ciclo}). Não há cobrança proporcional.`;
+  }
+  const depois = situacao.pago_ate ? ` (depois de ${formatarData(situacao.pago_ate)})` : "";
+  return (
+    `O período já pago continua como está. A partir da próxima cobrança${depois}, a escola paga ${preco} ` +
+    `(${NOMES_DOS_PLANOS[plano]} ${ciclo}). Não há cobrança proporcional.`
   );
 }
 

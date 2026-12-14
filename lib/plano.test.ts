@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  acaoDoPlano,
   ajusteDoFormulario,
+  anualPorMes,
   avisoDoPlano,
   descricaoDaSituacao,
   destinoDoAcesso,
@@ -12,13 +14,15 @@ import {
   erroDoPedido,
   escolaBloqueada,
   formatarPreco,
+  formatarPrecoCurto,
   limiteDeContas,
   planoBloqueado,
   planoDaSituacao,
+  precoCheioDoAnual,
   precoDoPlano,
-  RECURSOS_DOS_PLANOS,
   temAssinaturaViva,
   textoDoUsoDaEquipe,
+  textoEmUsoHoje,
   textosDoPlano,
 } from "./plano.ts";
 import type { OpcaoDePlano, PlanoDaConta, SituacaoDoPlano } from "./types.ts";
@@ -60,14 +64,14 @@ test("escola liberada, sem plano lido ou equipe do sistema: segue para a tela pe
   assert.equal(destinoDoAcesso(plano({ acesso: "bloqueado" }), { administrador: true }, "/admin"), "livre");
 });
 
-test("escola bloqueada: a gestão vai para o plano; o resto da equipe vê o bloqueio", () => {
+test("escola bloqueada: gestão e equipe veem o modal dos planos, fora de Conta, Suporte e Como funciona", () => {
   const gestao = plano({ acesso: "bloqueado", motivo_acesso: "sem_assinatura", pode_gerenciar: true });
-  assert.equal(destinoDoAcesso(gestao, {}, "/dashboard"), "plano");
-  assert.equal(destinoDoAcesso(gestao, {}, "/turmas/12"), "plano");
-  assert.equal(destinoDoAcesso(gestao, {}, "/escola"), "livre");
+  assert.equal(destinoDoAcesso(gestao, {}, "/dashboard"), "bloqueado");
+  assert.equal(destinoDoAcesso(gestao, {}, "/turmas/12"), "bloqueado");
+  assert.equal(destinoDoAcesso(gestao, {}, "/escola"), "bloqueado");
   assert.equal(destinoDoAcesso(gestao, {}, "/conta"), "livre");
   assert.equal(destinoDoAcesso(gestao, {}, "/suporte"), "livre");
-  assert.equal(destinoDoAcesso(gestao, {}, "/escolas"), "plano");
+  assert.equal(destinoDoAcesso(gestao, {}, "/escolas"), "bloqueado");
 
   const coordenacao = plano({ acesso: "bloqueado", motivo_acesso: "pagamento_em_atraso", pode_gerenciar: false });
   assert.equal(destinoDoAcesso(coordenacao, {}, "/dashboard"), "bloqueado");
@@ -222,21 +226,51 @@ const PLANOS_DA_API: OpcaoDePlano[] = [
     textos: ["Tudo do Básico", "Assistente com IA (em breve)"], descricao: "", recursos: { envio_automatico: true, software_desktop: true } },
 ];
 
-test("preços por ciclo vêm da API, com o padrão novo se ela não mandar", () => {
+test("preços por ciclo só vêm da API; o anual cheio e a economia são os calculados por ela", () => {
   assert.equal(precoDoPlano(PLANOS_DA_API, "pro", "mensal"), 450);
   assert.equal(precoDoPlano(PLANOS_DA_API, "pro", "anual"), 4500);
-  assert.equal(precoDoPlano([], "basico", "mensal"), 300);
-  assert.equal(precoDoPlano([], "basico", "anual"), 3000);
-  assert.equal(precoDoPlano([], "pro", "mensal"), 450);
+  assert.equal(precoDoPlano([], "basico", "mensal"), null);
+  assert.equal(precoDoPlano([], "basico", "anual"), null);
+  const comCalculo = PLANOS_DA_API.map((p) => ({ ...p, preco_anual_cheio: 3600, economia_anual: 600, preco_anual_por_mes: 250 }));
+  assert.equal(precoCheioDoAnual(comCalculo, "basico"), 3600);
+  assert.equal(economiaDoAnual(comCalculo, "basico"), 600);
+  assert.equal(anualPorMes(comCalculo, "basico"), 250);
+  // API sem os campos calculados: calcula pelos preços dela (mensal × 12).
+  assert.equal(precoCheioDoAnual(PLANOS_DA_API, "pro"), 5400);
   assert.equal(economiaDoAnual(PLANOS_DA_API, "basico"), 600);
   assert.equal(economiaDoAnual(PLANOS_DA_API, "pro"), 900);
+  assert.equal(anualPorMes(PLANOS_DA_API, "pro"), 375);
+  assert.equal(precoCheioDoAnual([], "pro"), null);
+  assert.equal(economiaDoAnual([], "pro"), 0);
+  assert.equal(formatarPrecoCurto(3600), "R$ 3.600");
+  assert.equal(formatarPrecoCurto(250.5), "R$ 250,50");
 });
 
-test("os textos dos planos vêm da API; sem eles, os de sempre", () => {
+test("os textos dos planos vêm da API", () => {
   assert.deepEqual(textosDoPlano(PLANOS_DA_API, "pro"), ["Tudo do Básico", "Assistente com IA (em breve)"]);
-  assert.deepEqual(textosDoPlano([], "pro"), RECURSOS_DOS_PLANOS.pro);
-  assert.ok(RECURSOS_DOS_PLANOS.pro.some((texto) => /Assistente com IA para relatórios/.test(texto)));
-  assert.ok(RECURSOS_DOS_PLANOS.basico.some((texto) => /Até 5 contas/.test(texto)));
+  assert.deepEqual(textosDoPlano([], "pro"), []);
+});
+
+test("o cartão do plano: assinar, trocar plano ou ciclo (um de cada vez), desfazer, atual", () => {
+  const base = { cobranca_ativa: true, pode_gerenciar: true, situacao: "ativa" as const, plano: "basico" as const, plano_pendente: null, ciclo: "mensal" as const };
+  assert.equal(acaoDoPlano({ ...base, situacao: "sem_assinatura" }, "pro", "anual"), "assinar");
+  assert.equal(acaoDoPlano({ ...base, situacao: "cortesia" }, "pro", "anual"), "assinar");
+  assert.equal(acaoDoPlano(base, "basico", "mensal"), "atual");
+  assert.equal(acaoDoPlano(base, "pro", "mensal"), "trocar_plano");
+  assert.equal(acaoDoPlano(base, "basico", "anual"), "trocar_ciclo");
+  assert.equal(acaoDoPlano(base, "pro", "anual"), "um_de_cada_vez");
+  assert.equal(acaoDoPlano({ ...base, plano_pendente: "pro" }, "basico", "mensal"), "desfazer_troca");
+  assert.equal(acaoDoPlano({ ...base, plano_pendente: "pro" }, "pro", "mensal"), "atual");
+  assert.equal(acaoDoPlano({ ...base, plano_pendente: "pro" }, "pro", "anual"), "trocar_ciclo");
+  assert.equal(acaoDoPlano({ ...base, pode_gerenciar: false }, "pro", "mensal"), null);
+  assert.equal(acaoDoPlano({ ...base, cobranca_ativa: false }, "pro", "mensal"), null);
+  assert.equal(acaoDoPlano(base, "pro", "mensal", false), "assinar");
+});
+
+test("em uso hoje: nenhum plano ativo com a escola bloqueada", () => {
+  const recursos = { envio_automatico: false, software_desktop: false };
+  assert.equal(textoEmUsoHoje({ acesso: "bloqueado", plano_efetivo: "basico", recursos }), "Nenhum plano ativo");
+  assert.match(textoEmUsoHoje({ acesso: "liberado", plano_efetivo: "basico", recursos }), /^Básico · /);
 });
 
 test("o 409 do limite de contas é reconhecido e o uso aparece na equipe", () => {

@@ -1203,7 +1203,7 @@ export interface ResultadoOcorrencias {
 export type PlanoEscola = "basico" | "pro";
 export type SituacaoAssinatura = "sem_assinatura" | "aguardando_pagamento" | "ativa" | "em_atraso" | "cancelada" | "cortesia";
 export type AcessoEscola = "liberado" | "bloqueado";
-/** Como a escola paga (migração 020 da API). Mudar de ciclo é cancelar e assinar de novo. */
+/** Como a escola paga (migração 020 da API). Mudar de ciclo: assinatura/trocarCiclo.php. */
 export type CicloAssinatura = "mensal" | "anual";
 /** Liberado: em_dia ... cobranca_desligada. Bloqueado: sem_assinatura, teste_encerrado, pagamento_em_atraso, assinatura_cancelada. */
 export type MotivoAcesso =
@@ -1265,6 +1265,10 @@ export interface OpcaoDePlano {
   preco_mensal?: number;
   preco_anual?: number;
   preco_anual_texto?: string;
+  /** 12 mensalidades (o preço riscado), a economia do anual e o anual por mês, calculados na API. */
+  preco_anual_cheio?: number;
+  economia_anual?: number;
+  preco_anual_por_mes?: number;
   limite_contas?: number;
   textos?: string[];
   descricao: string;
