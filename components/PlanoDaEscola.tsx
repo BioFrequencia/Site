@@ -406,8 +406,8 @@ function textoDaTroca(situacao: SituacaoDoPlano, plano: PlanoEscola, preco: stri
   }
   return (
     `O Pro continua${situacao.pago_ate ? ` até ${formatarData(situacao.pago_ate)}` : " até o fim do período já pago"} e a próxima ` +
-    `mensalidade já vem com o valor do Básico (${preco}). Depois disso, os avisos não saem mais sozinhos: ficam prontos em ` +
-    "Notificações para a escola mandar pelo WhatsApp ou pelo e-mail dela."
+    `mensalidade já vem com o valor do Básico (${preco}). Depois disso, os avisos não saem mais sozinhos: ficam em Notificações ` +
+    'e saem pelo WhatsApp e pelo e-mail do BioFrequência quando alguém da equipe clica em "Enviar".'
   );
 }
 

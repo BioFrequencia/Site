@@ -37,7 +37,7 @@ const ABAS: { id: Aba; rotulo: string; icone: string }[] = [
   { id: "turmas", rotulo: "Turmas e horários", icone: "clock" },
   { id: "calendario", rotulo: "Calendário", icone: "calendar" },
   { id: "avisos", rotulo: "Regras e avisos", icone: "bell" },
-  { id: "envio", rotulo: "Envio automático", icone: "send" },
+  { id: "envio", rotulo: "Envio de avisos", icone: "send" },
   { id: "equipe", rotulo: "Equipe", icone: "users" },
   // Só a gestão (a aba some para a coordenação).
   { id: "ano", rotulo: "Ano letivo", icone: "calendar" },
@@ -137,7 +137,7 @@ export default function EscolaPage() {
           {aba === "turmas" && <AbaTurmas dados={dados} podeEditar={podeEditar} aoMudar={carregar} />}
           {aba === "calendario" && <AbaCalendario dados={dados} podeEditar={podeEditar} aoMudar={carregar} trocarAno={setAno} />}
           {aba === "avisos" && <AbaAvisos dados={dados} podeEditar={podeEditar} aoMudar={carregar} />}
-          {aba === "envio" && <AbaEnvioAutomatico irParaPlano={() => trocarAba("plano")} />}
+          {aba === "envio" && <AbaEnvioAutomatico irParaPlano={() => trocarAba("plano")} irParaContato={() => trocarAba("escola")} />}
           {aba === "equipe" && <AbaEquipe />}
           {aba === "ano" && podeEditar && <AbaAnoLetivo />}
         </div>
@@ -261,15 +261,15 @@ function PainelContato({
         <h2>Contato com os responsáveis</h2>
         {!podeEditar && <span className="panel-meta">Só a gestão altera</span>}
         <p className="panel-desc">
-          Vai no fim das mensagens aos responsáveis e, no e-mail, como endereço de resposta: a família responde para a escola. É só desta
-          escola - as outras escolas têm o próprio contato.
+          Os avisos saem pelo WhatsApp e pelo e-mail do BioFrequência. Este contato vai no fim das mensagens e o e-mail para respostas
+          recebe o que a família responder ao e-mail do aviso. É só desta escola - as outras escolas têm o próprio contato.
         </p>
       </div>
       {podeEditar ? (
         <form onSubmit={salvar} noValidate>
           <div className="modal-field-row">
             <div className="modal-field">
-              <label htmlFor="contato-email">E-mail da escola</label>
+              <label htmlFor="contato-email">E-mail para respostas</label>
               <input
                 id="contato-email"
                 type="email"
@@ -324,7 +324,7 @@ function PainelContato({
       ) : (
         <dl className="lista-dados">
           <div>
-            <dt>E-mail</dt>
+            <dt>E-mail para respostas</dt>
             <dd>{contato?.email ?? "Não cadastrado"}</dd>
           </div>
           <div>

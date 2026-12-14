@@ -13,7 +13,6 @@ import {
   destinosSugeridos,
   novaChaveDeEnvio,
   rotuloComoSai,
-  rotuloDoLinkManual,
   seloDoEnvio,
   temDestino,
   tituloDoEnvio,
@@ -26,7 +25,8 @@ type Etapa = "editar" | "previa" | "enviando" | "enviado";
  * Enviar mensagem aos responsáveis (item 7 do pedido): escolher o aluno,
  * os responsáveis e os canais (WhatsApp, e-mail), escrever ou usar um
  * modelo, ver a prévia - montada pela API, igual ao que sai - e enviar.
- * O resultado mostra o que saiu, o que ficou para mandar pelo link e o
+ * A mensagem sai pelo WhatsApp e pelo e-mail do BioFrequência. O resultado
+ * mostra o que saiu, o que ficou pendente (canal ainda não disponível) e o
  * que deu erro; tudo fica no histórico (Notificações). Cada mensagem tem
  * uma chave: o mesmo envio repetido (clique duplo, conexão que caiu) não
  * manda de novo.
@@ -175,11 +175,6 @@ export default function EnviarMensagemPage() {
                   </div>
                   <div className="lista-resultados-acoes">
                     <span className={selo.classe}>{selo.texto}</span>
-                    {r.link && (
-                      <a className="btn btn-sm" href={r.link} target={r.link.startsWith("mailto:") ? undefined : "_blank"} rel="noreferrer">
-                        {rotuloDoLinkManual(r.link)}
-                      </a>
-                    )}
                   </div>
                 </li>
               );
@@ -290,15 +285,11 @@ export default function EnviarMensagemPage() {
                   ))}
                 </ul>
               )}
-              {contatos?.envio_automatico === false ? (
+              {contatos && (
                 <p className="results-caption">
-                  No plano da escola, você manda as mensagens com um clique: o WhatsApp ou o e-mail abre com o texto pronto. No plano Pro,
-                  elas saem sozinhas.
-                </p>
-              ) : contatos && (!contatos.provedores.whatsapp || !contatos.provedores.email) && (
-                <p className="results-caption">
-                  {!contatos.provedores.whatsapp && "O WhatsApp automático ainda não está configurado: a mensagem fica com o link para você mandar. "}
-                  {!contatos.provedores.email && "O e-mail automático ainda não está configurado: a mensagem fica na fila, com o botão para mandar pelo e-mail."}
+                  A mensagem sai pelo WhatsApp e pelo e-mail do BioFrequência, com o nome da escola.
+                  {!contatos.provedores.whatsapp && " O envio por WhatsApp ainda não está disponível: essa mensagem fica pendente em Notificações."}
+                  {!contatos.provedores.email && " O envio por e-mail ainda não está disponível: essa mensagem fica pendente em Notificações."}
                 </p>
               )}
             </section>
@@ -371,6 +362,7 @@ export default function EnviarMensagemPage() {
                       </div>
                       {envio.assunto && <div className="panel-meta">Assunto: {envio.assunto}</div>}
                       <p className="lista-previa-texto">{envio.mensagem}</p>
+                      {envio.rodape && <p className="lista-previa-texto panel-meta">{envio.rodape}</p>}
                     </li>
                   ))}
                 </ul>

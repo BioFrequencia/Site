@@ -6007,7 +6007,7 @@ button.card-resumo .card-resumo-rotulo {
   margin-left: auto;
 }
 
-/* Escola > Envio automático: o e-mail e o WhatsApp da própria escola. */
+/* Escola > Envio de avisos: o e-mail e o WhatsApp do BioFrequência. */
 .canal-envio-topo {
   display: flex;
   flex-wrap: wrap;
@@ -6015,9 +6015,13 @@ button.card-resumo .card-resumo-rotulo {
   justify-content: space-between;
   gap: 8px 12px;
 }
-.canal-envio .canal-envio-erro {
-  max-width: none;
-  margin: 0 0 12px;
+.envio-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 /* Os dois cartões (e-mail e WhatsApp) com a mesma altura e os botões
    alinhados na base, mesmo com textos de tamanhos diferentes. */
@@ -6037,60 +6041,6 @@ button.card-resumo .card-resumo-rotulo {
 .canal-envio > .canal-envio-acoes {
   margin-top: auto;
   padding-top: 16px;
-}
-.canal-envio-form,
-.canal-envio-teste {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--cor-borda);
-}
-.canal-envio-teste-linha {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.canal-envio-teste-linha input {
-  flex: 1 1 220px;
-  width: auto;
-  min-width: 0;
-}
-.canal-envio-ajuda {
-  margin-top: 16px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--cor-texto-suave);
-}
-/* Seções recolhíveis com o ícone de seta no lugar do triângulo nativo. */
-:is(.canal-envio-ajuda, .envio-avancado) > summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--cor-texto);
-  list-style: none;
-}
-:is(.canal-envio-ajuda, .envio-avancado) > summary::-webkit-details-marker {
-  display: none;
-}
-:is(.canal-envio-ajuda, .envio-avancado) > summary .icon {
-  width: 18px;
-  height: 18px;
-  color: var(--cor-texto-2);
-  transition: transform 0.15s ease;
-}
-:is(.canal-envio-ajuda, .envio-avancado)[open] > summary .icon {
-  transform: rotate(180deg);
-}
-:is(.canal-envio-ajuda, .envio-avancado) > summary:hover {
-  color: var(--cor-destaque-texto);
-}
-.canal-envio-passos {
-  display: grid;
-  gap: 8px;
-  margin: 8px 0 8px;
-  padding-left: 20px;
 }
 
 /* Administração > Visão geral: envio de mensagens aos responsáveis. */
@@ -7107,14 +7057,6 @@ button.card-resumo .card-resumo-rotulo {
 .tela-bloqueio-links a {
   color: var(--cor-destaque-texto);
   text-decoration: underline;
-}
-
-/* Envio automático › Avançado (canal próprio da escola), recolhido. */
-.envio-avancado > summary {
-  margin-bottom: 4px;
-}
-.envio-avancado[open] > summary {
-  margin-bottom: 12px;
 }
 
 /* Assistente (IA do plano Pro): a conversa e a caixa da pergunta. A

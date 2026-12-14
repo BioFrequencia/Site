@@ -139,7 +139,7 @@ export function ehAssinaturaNecessaria(resposta: { status?: number; dados?: unkn
   return resposta?.status === 403 && dados?.codigo === "assinatura_necessaria";
 }
 
-/** A resposta é o 403 de um recurso só do Pro (ex.: o teste do canal próprio)? */
+/** A resposta é o 403 de um recurso só do Pro (ex.: o software desktop)? */
 export function ehRecursoDoPro(resposta: { status?: number; dados?: unknown } | null | undefined): boolean {
   const dados = resposta?.dados as { codigo?: unknown } | null | undefined;
   return resposta?.status === 403 && dados?.codigo === "recurso_do_plano_pro";

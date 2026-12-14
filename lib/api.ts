@@ -18,12 +18,8 @@ import type {
   EmailConfirmado,
   AvisosDoRegistro,
   CanaisDeEnvio,
-  CanalEnvio,
+  ResultadoReenvio,
   CanalResponsavel,
-  ConferenciaCanal,
-  DadosCanalEmail,
-  DadosCanalWhatsapp,
-  TipoCanalEnvio,
   ChamadoAdmin,
   ConfiguracaoEscola,
   ContaAdmin,
@@ -561,9 +557,8 @@ export const Api = {
   ) => post<ListaNotificacoes>("notificacao/listarNotificacoes.php", { status, pagina, por_pagina: 20, origem }, opcoes),
   marcarNotificacaoEnviada: (idNotificacao: number) =>
     post<null>("notificacao/marcarEnviada.php", { id_notificacao: idNotificacao }),
-  /** "Tentar de novo" numa mensagem que deu erro no envio. */
-  reenviarNotificacao: (idNotificacao: number) =>
-    post<{ id_notificacao: number; status: StatusNotificacao; erro?: string | null }>("notificacao/reenviar.php", { id_notificacao: idNotificacao }),
+  /** "Enviar" (aviso pendente) ou "Tentar de novo" (aviso com erro), pelos canais do BioFrequência. */
+  reenviarNotificacao: (idNotificacao: number) => post<ResultadoReenvio>("notificacao/reenviar.php", { id_notificacao: idNotificacao }),
 
   // Enviar mensagem aos responsáveis (tela /notificacoes/enviar).
   modelosDeMensagem: () => post<ModelosMensagem>("notificacao/modelos.php", {}),
@@ -740,16 +735,8 @@ export const Api = {
   // Equipe do sistema (tela /admin; a API responde 404 para as outras contas)
   adminResumo: (opcoes?: OpcoesChamada) => post<ResumoSistema>("admin/resumo.php", {}, opcoes),
   /** verificarDominio: consulta (só leitura) o domínio do remetente no Resend. */
-  // Envio automático da escola: o e-mail e o WhatsApp próprios (só a gestão altera).
+  // Envio de avisos da escola: os canais do BioFrequência e o e-mail para respostas.
   canaisDeEnvio: () => post<CanaisDeEnvio>("escola/canais.php", {}),
-  salvarCanalEmail: (dados: DadosCanalEmail) =>
-    post<{ canal: CanalEnvio; conferencia: ConferenciaCanal }>("escola/salvarCanal.php", { canal: "email", ...dados }),
-  salvarCanalWhatsapp: (dados: DadosCanalWhatsapp) =>
-    post<{ canal: CanalEnvio; conferencia: ConferenciaCanal }>("escola/salvarCanal.php", { canal: "whatsapp", ...dados }),
-  /** Uma mensagem de teste pelo canal da escola, para um e-mail ou celular de quem configura. */
-  testarCanalDeEnvio: (canal: TipoCanalEnvio, destino: string) =>
-    post<{ situacao: "enviado" | "falhou"; motivo: string | null }>("escola/testarCanal.php", { canal, destino }),
-  removerCanalDeEnvio: (canal: TipoCanalEnvio) => post<null>("escola/removerCanal.php", { canal }),
   adminDiagnosticoEnvio: (verificarDominio = false) =>
     post<DiagnosticoEnvio>("admin/diagnosticoEnvio.php", { verificar_dominio: verificarDominio }),
   adminEscolas: (busca: string, emUso: boolean, pagina: number) =>

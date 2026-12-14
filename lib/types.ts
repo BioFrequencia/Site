@@ -551,7 +551,7 @@ export interface ResponsaveisDaEscola {
   sem_responsavel: { id_aluno: number; nome_aluno: string; id_sala: number; nome_sala: string }[];
 }
 
-// "erro": o envio automático (provedor de WhatsApp/email) falhou.
+// "erro": o envio pelo WhatsApp ou pelo e-mail do BioFrequência falhou.
 export type StatusNotificacao = "pendente" | "enviada" | "erro";
 
 export interface Notificacao {
@@ -579,12 +579,22 @@ export interface Notificacao {
   erro_envio?: string | null;
   /** Enviada: "sistema" (o provedor aceitou) ou "manual" (a coordenação avisou por fora e confirmou). */
   forma_envio?: "sistema" | "manual" | null;
-  /** Por onde saiu (migração 015): o e-mail ou o número da escola, ou "sistema" (WhatsApp do BioFrequência). */
+  /** Por onde saiu: o e-mail dos avisos ou "sistema" (WhatsApp do BioFrequência). */
   remetente_envio?: string | null;
   confirmado_por?: string | null;
   confirmado_em?: string | null;
-  /** Pendente ou com erro: o link para mandar por fora (wa.me ou mailto:); null já enviada ou sem contato. */
-  link?: string | null;
+  /** Quem da escola clicou "Enviar" (ou "Tentar de novo") e quando (migração 026; API antiga: ausente). */
+  envio_manual_por?: string | null;
+  envio_manual_em?: string | null;
+}
+
+/** notificacao/reenviar.php: o resultado do "Enviar" / "Tentar de novo". */
+export interface ResultadoReenvio {
+  id_notificacao: number;
+  status: StatusNotificacao;
+  erro?: string | null;
+  enviado_por?: string | null;
+  enviado_em?: string | null;
 }
 
 // ---------------------------------------------------------------- mensagens da coordenação
@@ -626,7 +636,7 @@ export interface ContatosDoAluno {
   aluno: { id_aluno: number; nome: string; turma: string };
   responsaveis: ContatoResponsavel[];
   provedores: ProvedoresMensagem;
-  /** Migração 019 (API antiga: ausente). false: plano sem envio automático, a coordenação manda pelos links. */
+  /** Migração 019 (API antiga: ausente). false: plano Básico, os avisos automáticos esperam o "Enviar" da escola. */
   envio_automatico?: boolean;
   motivo_envio_manual?: { codigo: string; texto: string } | null;
 }
@@ -636,8 +646,8 @@ export interface DestinoMensagem {
   canal: CanalMensagem;
 }
 
-/** Como a mensagem sai: pelo provedor, pelo link do WhatsApp (sem provedor) ou na fila (e-mail sem provedor). */
-export type ComoSaiMensagem = "automatico" | "link" | "fila";
+/** Como a mensagem sai: pelo canal do BioFrequência, ou fica pendente (canal ainda não disponível). */
+export type ComoSaiMensagem = "biofrequencia" | "indisponivel";
 
 export interface EnvioPrevisto {
   id_responsavel: number;
@@ -647,6 +657,8 @@ export interface EnvioPrevisto {
   contato: string;
   assunto: string | null;
   mensagem: string;
+  /** O que o envio acrescenta no fim (quem enviou, como responder, o SAIR do WhatsApp). API antiga: ausente. */
+  rodape?: string;
   como: ComoSaiMensagem;
 }
 
@@ -659,8 +671,6 @@ export interface ResultadoEnvioMensagem {
   status: StatusNotificacao;
   /** O mesmo envio já tinha sido feito (a chave repetiu): nada saiu de novo. */
   repetido: boolean;
-  /** WhatsApp sem envio automático: o link pronto para mandar. */
-  link: string | null;
   /** Por que o envio falhou (quando falhou). */
   erro?: string | null;
 }
@@ -909,69 +919,34 @@ export interface ContatoEscola {
 /** admin/diagnosticoEnvio.php: o que está configurado e o último erro de cada canal (sem segredos). */
 export interface DiagnosticoEnvio {
   email: { configurado: boolean; provedor: string | null; dominio_remetente: string | null };
-  whatsapp: { configurado: boolean; modelo: boolean };
+  /** A conta de e-mail dos avisos às famílias (API antiga: ausente). separado false: usa a mesma da conta. */
+  email_avisos?: { configurado: boolean; separado: boolean; dominio_remetente: string | null };
+  /** webhook: o SAIR dos responsáveis é recebido (API antiga: ausente). */
+  whatsapp: { configurado: boolean; modelo: boolean; webhook?: boolean };
   avisos: { canal: "email" | "whatsapp"; nivel: "erro" | "aviso" | "info"; texto: string }[];
   ultimos_30_dias: Record<
     "email" | "whatsapp",
     { enviadas: number; avisadas_por_fora: number; pendentes: number; erros: number; ultimo_erro: string | null; ultimo_erro_em: string | null }
   >;
-  /** Quantas escolas têm o próprio canal (migração 015; API antiga: ausente). */
-  canais_das_escolas?: Record<TipoCanalEnvio, ResumoCanaisDasEscolas>;
   dominio?: { situacao: string; texto: string };
 }
 
-// ---------------------------------------------------------------- envio automático da escola
-// escola/canais.php, salvarCanal.php, testarCanal.php e removerCanal.php (migração 015).
+// ---------------------------------------------------------------- envio de avisos da escola
+// escola/canais.php: os avisos saem pelo número e pelo e-mail do BioFrequência.
 
 export type TipoCanalEnvio = "email" | "whatsapp";
-export type ProvedorEmail = "brevo" | "resend";
-
-/** Um canal próprio da escola, sem segredo: da chave, só os últimos caracteres ("1234"). */
-export interface CanalEnvio {
-  provedor: ProvedorEmail | "meta";
-  /** O e-mail remetente ou o número do WhatsApp (55 + DDD + número). */
-  remetente: string;
-  nome_remetente: string | null;
-  /** WhatsApp: o ID do número de telefone na Meta (não é o telefone). */
-  id_numero: string | null;
-  modelo: string | null;
-  idioma_modelo: string | null;
-  credencial_final: string | null;
-  verificado_em: string | null;
-  ultimo_teste_em: string | null;
-  ultimo_erro: string | null;
-  atualizado_em: string | null;
-  atualizado_por: string | null;
-}
 
 export interface CanaisDeEnvio {
-  canais: Record<TipoCanalEnvio, CanalEnvio | null>;
-  /** O sistema tem provedor: sem canal próprio, os avisos da escola saem por ele. */
-  sistema: Record<TipoCanalEnvio, boolean>;
-  /** false: falta a chave do servidor que cifra as credenciais, e nada pode ser salvo. */
-  chave_servidor: boolean;
+  /** O canal do BioFrequência está configurado no servidor (vale para todas as escolas). */
+  canais: Record<TipoCanalEnvio, boolean>;
+  /** false: plano Básico, os avisos esperam em Notificações o "Enviar" da escola. */
+  envio_automatico: boolean;
+  motivo_envio_manual: { codigo: string; texto: string } | null;
+  plano_efetivo: PlanoEscola;
+  cobranca_ativa: boolean;
+  /** O e-mail de contato da escola: vai como "responder para". */
+  email_respostas: string | null;
   pode_editar: boolean;
-  /** Migração 019 (API antiga: ausentes). false: plano Básico, os avisos saem pelos links. */
-  envio_automatico?: boolean;
-  motivo_envio_manual?: { codigo: string; texto: string } | null;
-  plano_efetivo?: PlanoEscola;
-  cobranca_ativa?: boolean;
-}
-
-/** A conferência do provedor ao salvar: "inconclusivo" grava e pede um envio de teste. */
-export interface ConferenciaCanal {
-  situacao: "ok" | "inconclusivo" | "recusado";
-  texto: string;
-}
-
-/** Credencial em branco mantém a gravada (mesmo provedor). */
-export type DadosCanalEmail = { provedor: ProvedorEmail; remetente: string; nome_remetente?: string; credencial?: string };
-export type DadosCanalWhatsapp = { numero: string; id_numero: string; modelo: string; idioma_modelo?: string; credencial?: string };
-
-export interface ResumoCanaisDasEscolas {
-  escolas: number;
-  verificadas: number;
-  com_erro: number;
 }
 
 export type SituacaoConta = "pendente" | "ativo" | "recusado" | "desativado";

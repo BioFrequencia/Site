@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Api } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
 import { Topbar } from "@/components/Topbar";
 import { Paginacao } from "@/components/Paginacao";
 import { Esqueleto } from "@/components/Esqueleto";
@@ -11,8 +10,8 @@ import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
 import { formatarDataHora, formatarTelefone, nomeDeExibicao } from "@/lib/format";
 import { rotuloTipoAviso } from "@/lib/avisos";
-import { remetenteLegivel } from "@/lib/envio";
-import { acaoManualDaNotificacao, seloDoEnvio } from "@/lib/mensagens";
+import { registroDoEnvio, remetenteLegivel } from "@/lib/envio";
+import { seloDoEnvio } from "@/lib/mensagens";
 import type { Notificacao, StatusNotificacao } from "@/lib/types";
 
 type Origem = "" | "manual" | "automatico";
@@ -20,15 +19,15 @@ type Origem = "" | "manual" | "automatico";
 /**
  * Notificações: o histórico do que saiu para os responsáveis - os avisos
  * automáticos e as mensagens da coordenação (quem enviou, quando, por qual
- * canal e a situação). Pendente: sem envio automático, a coordenação manda
- * pelo link (WhatsApp ou e-mail) e marca como avisada. Erro: mostra por que o provedor recusou;
- * dá para tentar de novo ou, se a família foi avisada por fora, marcar como
- * avisada - e a lista mostra quem confirmou, sem fingir que o sistema enviou.
+ * canal e a situação). Tudo sai pelo WhatsApp e pelo e-mail do
+ * BioFrequência. Pendente: alguém da escola clica em "Enviar" (plano Básico,
+ * ou canal que ainda não estava disponível) e fica registrado quem enviou.
+ * Erro: mostra o motivo e dá para tentar de novo. Se a família foi avisada
+ * por outro meio, "Marcar como avisada" registra quem confirmou, sem fingir
+ * que o sistema enviou.
  */
 export default function NotificacoesPage() {
   const { mostrarToast } = useToast();
-  // Plano sem envio automático: "Tentar de novo" não manda nada (é do Pro); fica o link para mandar à mão.
-  const envioAutomatico = useAuth().plano?.envio_automatico !== false;
   const [status, setStatus] = useState<StatusNotificacao | "">("pendente");
   const [origem, setOrigem] = useState<Origem>("");
   const [pagina, setPagina] = useState(1);
@@ -70,11 +69,11 @@ export default function NotificacoesPage() {
     carregar();
   }
 
-  async function tentarDeNovo(notificacao: Notificacao) {
+  async function enviar(notificacao: Notificacao) {
     setOcupada(notificacao.id_notificacao);
     const resposta = await Api.reenviarNotificacao(notificacao.id_notificacao);
     setOcupada(null);
-    const falhou = !resposta.sucesso || resposta.dados?.status === "erro";
+    const falhou = !resposta.sucesso || resposta.dados?.status !== "enviada";
     const motivo = falhou && resposta.dados?.erro ? ` Motivo: ${resposta.dados.erro}` : "";
     mostrarToast(resposta.mensagem + motivo, falhou);
     carregar();
@@ -173,8 +172,8 @@ export default function NotificacoesPage() {
                 {notificacoes.map((notificacao) => {
                   const selo = seloDoEnvio(notificacao.status_notificacao);
                   const quando = notificacao.criado_em ?? notificacao.data_envio_notificacao;
-                  // Não saiu sozinha: o link para mandar à mão (WhatsApp ou e-mail).
-                  const acaoManual = acaoManualDaNotificacao(notificacao);
+                  const registro = registroDoEnvio(notificacao);
+                  const ocupadaAqui = ocupada === notificacao.id_notificacao;
                   return (
                     <tr key={notificacao.id_notificacao}>
                       <td className="celula-titulo">
@@ -216,6 +215,7 @@ export default function NotificacoesPage() {
                             {notificacao.status_notificacao === "enviada" && notificacao.remetente_envio && (
                               <div className="panel-meta">Saiu por {remetenteLegivel(notificacao.remetente_envio)}</div>
                             )}
+                            {registro && <div className="panel-meta">{registro}</div>}
                           </>
                         )}
                         {notificacao.status_notificacao === "erro" && notificacao.erro_envio && (
@@ -223,41 +223,26 @@ export default function NotificacoesPage() {
                         )}
                       </td>
                       <td className="celula-acoes">
-                        {notificacao.status_notificacao === "erro" && envioAutomatico && (
+                        {notificacao.status_notificacao !== "enviada" && (
                           <button
                             type="button"
-                            className="btn btn-sm"
-                            onClick={() => tentarDeNovo(notificacao)}
-                            disabled={ocupada === notificacao.id_notificacao}
+                            className={notificacao.status_notificacao === "pendente" ? "btn btn-sm btn-primary" : "btn btn-sm"}
+                            onClick={() => enviar(notificacao)}
+                            disabled={ocupadaAqui}
                           >
-                            {ocupada === notificacao.id_notificacao ? "Tentando…" : "Tentar de novo"}
+                            {ocupadaAqui ? "Enviando…" : notificacao.status_notificacao === "pendente" ? "Enviar" : "Tentar de novo"}
                             <span className="sr-only"> — aviso para {notificacao.nome_responsavel}</span>
                           </button>
-                        )}
-                        {acaoManual && (
-                          <a
-                            className="btn btn-sm"
-                            href={acaoManual.href}
-                            target={acaoManual.href.startsWith("mailto:") ? undefined : "_blank"}
-                            rel="noopener noreferrer"
-                          >
-                            {acaoManual.rotulo}
-                            <span className="sr-only">
-                              {" "}
-                              — {notificacao.nome_responsavel}
-                              {acaoManual.href.startsWith("mailto:") ? " (abre o programa de e-mail)" : " (abre em outra aba)"}
-                            </span>
-                          </a>
                         )}
                         {notificacao.status_notificacao !== "enviada" && (
                           <button
                             type="button"
                             className="btn btn-sm"
-                            title="Use depois de mandar pelo link, ou quando a família já foi avisada por outro meio (telefone, pessoalmente)."
+                            title="Quando a família já foi avisada por outro meio (telefone, pessoalmente). Nada é enviado."
                             onClick={() => marcarEnviada(notificacao)}
-                            disabled={ocupada === notificacao.id_notificacao}
+                            disabled={ocupadaAqui}
                           >
-                            {ocupada === notificacao.id_notificacao ? "Salvando…" : "Marcar como avisada"}
+                            Marcar como avisada
                             <span className="sr-only"> — aviso para {notificacao.nome_responsavel}</span>
                           </button>
                         )}
@@ -276,25 +261,18 @@ export default function NotificacoesPage() {
 }
 
 /**
- * Sem provedor de WhatsApp configurado, a API guarda a mensagem como um
- * link wa.me pronto (helpers/contatoResponsavel.php). Mostrar a URL crua
- * na tabela não ajudava ninguém: vira um botão que abre a conversa com o
- * texto já preenchido, e o texto aparece legível embaixo.
+ * Avisos antigos foram gravados como um link wa.me com o texto; a API atual
+ * já devolve só o texto, e aqui o link nunca vira botão: mostra o texto.
  */
 function MensagemNotificacao({ mensagem }: { mensagem: string }) {
-  if (!mensagem.startsWith("https://wa.me/")) return <>{mensagem}</>;
-  let texto = "";
+  return <>{textoDaMensagem(mensagem)}</>;
+}
+
+function textoDaMensagem(mensagem: string): string {
+  if (!mensagem.startsWith("https://wa.me/")) return mensagem;
   try {
-    texto = new URL(mensagem).searchParams.get("text") ?? "";
+    return new URL(mensagem).searchParams.get("text") ?? "";
   } catch {
-    return <>{mensagem}</>;
+    return mensagem;
   }
-  return (
-    <>
-      <a href={mensagem} target="_blank" rel="noopener noreferrer" className="btn btn-sm">
-        Abrir no WhatsApp
-      </a>
-      {texto && <div className="panel-meta" style={{ marginTop: 8 }}>{texto}</div>}
-    </>
-  );
 }

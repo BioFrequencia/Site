@@ -1,15 +1,11 @@
-// Envio automático da escola (Escola > Envio automático): o selo de cada
-// canal, por onde uma notificação saiu e o resumo do diagnóstico da equipe.
-// Funções puras, testadas em envio.test.ts.
+// Envio de avisos da escola (Escola > Envio de avisos e Notificações): a
+// situação de cada canal do BioFrequência, por onde uma notificação saiu e
+// quem a enviou. Funções puras, testadas em envio.test.ts.
 
 import { formatarDataHora, formatarTelefone } from "./format.ts";
-import type { CanalEnvio, ResumoCanaisDasEscolas, TipoCanalEnvio } from "./types";
+import type { CanaisDeEnvio, Notificacao, TipoCanalEnvio } from "./types";
 
-export const NOME_DO_PROVEDOR: Record<CanalEnvio["provedor"], string> = {
-  brevo: "Brevo",
-  resend: "Resend",
-  meta: "Meta (WhatsApp Cloud API)",
-};
+export const NOME_DO_CANAL: Record<TipoCanalEnvio, string> = { email: "E-mail", whatsapp: "WhatsApp" };
 
 export interface SituacaoDoCanal {
   classe: string;
@@ -18,91 +14,44 @@ export interface SituacaoDoCanal {
 }
 
 /**
- * O selo e a frase de um canal na tela. Sem canal próprio, diz por onde
- * os avisos saem hoje: pelo canal do sistema ou por ninguém (ficam em
- * Notificações para a escola mandar).
+ * A situação de um canal do BioFrequência para a escola. O topo da tela e
+ * os cards usam esta mesma função: um nunca contradiz o outro.
  */
-export function situacaoDoCanal(tipo: TipoCanalEnvio, canal: CanalEnvio | null, sistema: boolean): SituacaoDoCanal {
-  if (canal === null) {
-    if (sistema) {
-      return {
-        classe: "badge badge--neutral",
-        texto: "Usando o do sistema",
-        detalhe:
-          tipo === "email"
-            ? "Sem e-mail próprio: os avisos saem pelo remetente do BioFrequência."
-            : "Sem WhatsApp próprio: os avisos saem pelo número do BioFrequência.",
-      };
-    }
+export function situacaoDoEnvio(tipo: TipoCanalEnvio, disponivel: boolean, envioAutomatico: boolean): SituacaoDoCanal {
+  const nome = tipo === "email" ? "pelo e-mail" : "pelo WhatsApp";
+  if (!disponivel) {
     return {
       classe: "badge badge--pendente",
-      texto: "Sem envio automático",
-      detalhe:
-        tipo === "email"
-          ? "Sem e-mail para os avisos: eles ficam em Notificações, para a escola mandar por outro meio."
-          : "Sem WhatsApp automático: os avisos ficam em Notificações, com o link pronto para mandar pelo WhatsApp da escola.",
+      texto: "Ainda não disponível",
+      detalhe: `O envio ${nome} do BioFrequência ainda não está disponível. Os avisos por ${NOME_DO_CANAL[tipo]} ficam pendentes em Notificações até o canal ser ligado.`,
     };
   }
-  // Quando a conferência ao salvar não é conclusiva, a API guarda o motivo
-  // em ultimo_erro sem verificado_em: é "não conferido", não "com erro".
-  if (!canal.verificado_em) {
+  if (envioAutomatico) {
     return {
-      classe: "badge badge--atencao",
-      texto: "Não conferido",
-      detalhe: canal.ultimo_erro
-        ? `Ainda não conferido: ${canal.ultimo_erro}`
-        : "O provedor ainda não confirmou esta configuração: use Enviar teste para conferir.",
-    };
-  }
-  if (canal.ultimo_erro) {
-    return { classe: "badge badge--erro", texto: "Com erro", detalhe: `Último erro: ${canal.ultimo_erro}` };
-  }
-  return {
-    classe: "badge badge--enviada",
-    texto: "Conferido",
-    detalhe: `Conferido em ${formatarDataHora(canal.verificado_em)}: os avisos saem por aqui.`,
-  };
-}
-
-/**
- * O selo do canal conforme o plano: sem envio automático (Básico), o canal
- * da escola fica só guardado, para valer quando ela passar ao Pro - nada
- * sai sozinho, nem pelo sistema.
- */
-export function situacaoDoCanalNoPlano(
-  tipo: TipoCanalEnvio,
-  canal: CanalEnvio | null,
-  sistema: boolean,
-  envioAutomatico: boolean
-): SituacaoDoCanal {
-  if (envioAutomatico) return situacaoDoCanal(tipo, canal, sistema);
-  const nome = tipo === "email" ? "o e-mail" : "o WhatsApp";
-  if (canal === null) {
-    return {
-      classe: "badge badge--neutral",
-      texto: "Não configurado",
-      detalhe: `Opcional: no Pro, os avisos podem sair por ${nome} da escola.`,
+      classe: "badge badge--enviada",
+      texto: "Automático",
+      detalhe: `Os avisos saem sozinhos ${nome} do BioFrequência: a cada registro, quando o aluno passa do limite e no resumo às famílias.`,
     };
   }
   return {
     classe: "badge badge--neutral",
-    texto: "Guardado para o Pro",
-    detalhe: `Configurado: passa a ser usado quando a escola estiver no plano Pro. Até lá, os avisos ficam em Notificações.`,
+    texto: "Manual",
+    detalhe: `Os avisos ficam em Notificações. Quando alguém da escola clica em Enviar, eles saem ${nome} do BioFrequência e fica registrado quem enviou.`,
   };
 }
 
-/**
- * O final da chave salva como a tela mostra ("••••1234"). A API manda só
- * os últimos caracteres; se já vierem com os pontos, não repete.
- */
-export function credencialMascarada(final: string | null | undefined): string | null {
-  const caracteres = (final ?? "").replace(/^[•*\s]+/, "").trim();
-  return caracteres ? `••••${caracteres}` : null;
+/** A situação de cada canal, na ordem da tela (e-mail, WhatsApp). */
+export function situacoesDoEnvio(dados: Pick<CanaisDeEnvio, "canais" | "envio_automatico">) {
+  return (["email", "whatsapp"] as const).map((tipo) => ({
+    tipo,
+    situacao: situacaoDoEnvio(tipo, dados.canais[tipo], dados.envio_automatico),
+  }));
 }
 
 /**
- * Por onde uma notificação saiu (remetente_envio): o e-mail, o número da
- * escola (55 + DDD + número) ou "sistema" (o WhatsApp do BioFrequência).
+ * Por onde uma notificação saiu (remetente_envio): "sistema" (o WhatsApp do
+ * BioFrequência), o e-mail dos avisos ou, em avisos antigos, o número da
+ * escola (55 + DDD + número).
  */
 export function remetenteLegivel(remetente: string): string {
   if (remetente === "sistema") return "WhatsApp do BioFrequência";
@@ -111,10 +60,21 @@ export function remetenteLegivel(remetente: string): string {
   return formatarTelefone(digitos.length > 11 && digitos.startsWith("55") ? digitos.slice(2) : digitos);
 }
 
-/** Diagnóstico da equipe: quantas escolas têm o próprio canal, conferido ou com erro. */
-export function resumoCanaisDasEscolas({ escolas, verificadas, com_erro }: ResumoCanaisDasEscolas): string {
-  if (escolas === 0) return "Nenhuma escola com canal próprio: todas usam o do sistema.";
-  const partes = [verificadas === 1 ? "1 conferido" : `${verificadas} conferidos`];
-  if (com_erro > 0) partes.push(`${com_erro} com erro`);
-  return `${escolas === 1 ? "1 escola" : `${escolas} escolas`} com canal próprio (${partes.join(", ")}).`;
+/**
+ * Quem enviou e quando: "Enviado por Ana em 14/12/2026 10:30". Vale para o
+ * "Enviar" de um aviso (envio_manual_*) e para a mensagem que a equipe
+ * escreveu (enviado_por). null quando ninguém da escola enviou (aviso
+ * automático ou ainda pendente).
+ */
+export function registroDoEnvio(
+  n: Pick<Notificacao, "status_notificacao" | "envio_manual_por" | "envio_manual_em" | "enviado_por" | "criado_em">
+): string | null {
+  const verbo = n.status_notificacao === "erro" ? "Envio tentado por" : "Enviado por";
+  if (n.envio_manual_por && n.envio_manual_em) {
+    return `${verbo} ${n.envio_manual_por} em ${formatarDataHora(n.envio_manual_em)}`;
+  }
+  if (n.enviado_por && n.criado_em && n.status_notificacao !== "pendente") {
+    return `${verbo} ${n.enviado_por} em ${formatarDataHora(n.criado_em)}`;
+  }
+  return null;
 }
