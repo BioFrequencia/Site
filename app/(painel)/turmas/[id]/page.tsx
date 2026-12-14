@@ -13,9 +13,10 @@ import { useToast } from "@/components/Toast";
 import { ModalRegistro, useAvisoDoRegistro } from "@/components/ModalRegistro";
 import { ModalCorrecaoRegistro, type AlvoCorrecao } from "@/components/ModalCorrecaoRegistro";
 import { ModalEditarResponsavel, ModalResponsavel } from "@/components/ModalResponsavel";
+import { CpfResponsavel } from "@/components/CpfResponsavel";
 import { EntradasESaidasDoAluno } from "@/components/EntradasESaidasDoAluno";
 import { ModalEditarAluno } from "@/components/ModalEditarAluno";
-import { classeBadgeStatus, formatarCpf, formatarData, formatarDataHora, formatarPercentual, formatarTelefone, plural, nomeDeExibicao } from "@/lib/format";
+import { classeBadgeStatus, formatarData, formatarDataHora, formatarPercentual, formatarTelefone, plural, nomeDeExibicao } from "@/lib/format";
 import { inicioDoPeriodo, type PeriodoDaLista } from "@/lib/listas";
 import {
   CANAIS_ACOMPANHAMENTO,
@@ -321,7 +322,9 @@ export default function AlunoDetalhePage() {
                     <tr key={responsavel.id_responsavel}>
                       <td className="celula-titulo">
                         {responsavel.nome_responsavel}
-                        <div className="panel-meta">CPF {formatarCpf(responsavel.cpf_responsavel)}</div>
+                        <div className="panel-meta">
+                          <CpfResponsavel idResponsavel={responsavel.id_responsavel} cpf={responsavel.cpf_responsavel} nome={responsavel.nome_responsavel} />
+                        </div>
                       </td>
                       <td data-label="Parentesco">{responsavel.parentesco ?? "-"}</td>
                       <td data-label="Contato">

@@ -525,10 +525,12 @@ export const PARENTESCOS_SUGERIDOS = ["Mãe", "Pai", "Avó", "Avô", "Tia", "Tio
 export interface Responsavel {
   id_responsavel: number;
   nome_responsavel: string;
+  /** Mascarado nas listas ("***.***.278-**"); inteiro só na busca por CPF e em Api.revelarCpf. */
   cpf_responsavel: string;
   telefone_responsavel: string;
   email_responsavel: string | null;
-  genero_responsavel: (typeof GENEROS_RESPONSAVEL)[number];
+  /** Opcional: null quando não informado. */
+  genero_responsavel: (typeof GENEROS_RESPONSAVEL)[number] | null;
   canal_preferido?: CanalResponsavel;
   /** Parentesco com o aluno da tela (é do vínculo, não da pessoa). */
   parentesco?: string | null;

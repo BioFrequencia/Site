@@ -3812,9 +3812,47 @@ button.card-resumo .card-resumo-rotulo {
   background: var(--indigo-50);
   color: var(--indigo-texto);
 }
+.opcao-canal {
+  position: relative;
+}
+/* Rádio desenhado (o nativo fica invisível, mas é ele que recebe teclado e leitor de tela). */
 .opcao-canal input {
-  accent-color: var(--indigo);
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
   margin: 0;
+  pointer-events: none;
+}
+.opcao-canal-marca {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--cor-borda-forte);
+  border-radius: 50%;
+  background: var(--cor-superficie, transparent);
+}
+.opcao-canal.ativa .opcao-canal-marca {
+  border-color: var(--indigo);
+}
+.opcao-canal.ativa .opcao-canal-marca::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--indigo);
+}
+.opcao-canal:has(input:focus-visible) {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+.cpf-responsavel {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 /* Escolha entre duas ou três visões de uma lista (ex.: Responsáveis). */
 .abas-mini {

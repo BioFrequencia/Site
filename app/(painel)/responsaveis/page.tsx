@@ -8,7 +8,8 @@ import { Esqueleto } from "@/components/Esqueleto";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
 import { ModalEditarResponsavel, ModalResponsavel } from "@/components/ModalResponsavel";
-import { formatarCpf, formatarTelefone, nomeDeExibicao } from "@/lib/format";
+import { CpfResponsavel } from "@/components/CpfResponsavel";
+import { formatarTelefone, nomeDeExibicao } from "@/lib/format";
 import { ROTULOS_CANAL_RESPONSAVEL, type AlunoFiltro, type ResponsaveisDaEscola, type ResponsavelDaEscola } from "@/lib/types";
 import { MostrarMais, useListaParcial } from "@/components/MostrarMais";
 
@@ -147,7 +148,9 @@ export default function ResponsaveisPage() {
                         <tr key={r.id_responsavel}>
                           <td className="celula-titulo">
                             <b>{r.nome_responsavel}</b>
-                            <div className="panel-meta">CPF {formatarCpf(r.cpf_responsavel)}</div>
+                            <div className="panel-meta">
+                              <CpfResponsavel idResponsavel={r.id_responsavel} cpf={r.cpf_responsavel} nome={r.nome_responsavel} />
+                            </div>
                           </td>
                           <td data-label="Contato">
                             {formatarTelefone(r.telefone_responsavel)}

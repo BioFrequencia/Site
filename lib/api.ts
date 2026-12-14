@@ -510,7 +510,7 @@ export const Api = {
       cpf: string;
       telefone: string;
       email: string | null;
-      genero: string;
+      genero: string | null;
       canal: CanalResponsavel;
       parentesco: string | null;
     }
@@ -531,6 +531,9 @@ export const Api = {
     post<ResponsaveisDaEscola>("responsavel/listarDaEscola.php", { busca }),
   buscarResponsavelPorCpf: (cpf: string) =>
     post<ResponsavelEncontrado>("responsavel/buscarResponsavelPorCpf.php", { cpf_responsavel: cpf }),
+  /** CPF inteiro, só para a gestão; a API registra cada consulta. */
+  revelarCpfResponsavel: (idResponsavel: number) =>
+    post<{ cpf_responsavel: string }>("responsavel/revelarCpf.php", { id_responsavel: idResponsavel }),
   vincularResponsavel: (idAluno: number, idResponsavel: number, parentesco: string | null = null) =>
     post<null>("responsavel/vincularResponsavel.php", { id_aluno: idAluno, id_responsavel: idResponsavel, parentesco }),
   /** Só os campos enviados mudam; parentesco vale para o vínculo com idAluno. */
@@ -540,7 +543,7 @@ export const Api = {
       nome_responsavel?: string;
       telefone_responsavel?: string;
       email_responsavel?: string | null;
-      genero_responsavel?: string;
+      genero_responsavel?: string | null;
       canal_preferido?: CanalResponsavel;
       id_aluno?: number;
       parentesco?: string | null;
