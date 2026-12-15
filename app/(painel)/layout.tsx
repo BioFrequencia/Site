@@ -11,8 +11,10 @@ import { Carregando } from "@/components/Carregando";
 import { tocarSom } from "@/lib/sons";
 import { telaPermitida } from "@/lib/equipe";
 import { CONTADORES_ZERADOS, temNovidade, type Contadores } from "@/lib/contadores";
-import { destinoDoAcesso, escolaBloqueada, TELA_DO_PLANO } from "@/lib/plano";
-import { AvisoDoPlano, EscolaBloqueada } from "@/components/AvisoDoPlano";
+import { destinoDoAcesso, escolaBloqueada } from "@/lib/plano";
+import { AvisoDoPlano } from "@/components/AvisoDoPlano";
+import { PlanosBloqueados } from "@/components/PlanoDaEscola";
+import { AceiteDocumentos } from "@/components/AceiteDocumentos";
 
 // Os contadores do menu se atualizam sozinhos: sem a barra de carregamento.
 const SEGUNDO_PLANO = { segundoPlano: true };
@@ -49,12 +51,9 @@ export default function PainelLayout({ children }: { children: ReactNode }) {
     if (foraDaConta) router.replace("/admin");
   }, [foraDaConta, router]);
 
-  // Escola sem plano pago (cobrança ligada): a gestão vai para o plano,
-  // para escolher e pagar; o resto da equipe vê o aviso para falar com ela.
+  // Escola sem plano pago (cobrança ligada): o modal dos planos que não
+  // fecha - a gestão assina ou paga por ele; o resto da equipe vê o aviso.
   const destino = destinoDoAcesso(plano, coordenacao, caminho);
-  useEffect(() => {
-    if (autenticado && planoConferido && destino === "plano") router.replace(TELA_DO_PLANO);
-  }, [autenticado, planoConferido, destino, router]);
   const bloqueada = escolaBloqueada(plano);
 
   useEffect(() => {
@@ -109,11 +108,8 @@ export default function PainelLayout({ children }: { children: ReactNode }) {
   if (!planoConferido) {
     return <Carregando tela texto="Conferindo o plano da escola…" />;
   }
-  if (destino === "plano") {
-    return <Carregando tela texto="Abrindo o plano da escola…" />;
-  }
   if (destino === "bloqueado") {
-    return <EscolaBloqueada />;
+    return <PlanosBloqueados />;
   }
 
   return (
@@ -131,6 +127,7 @@ export default function PainelLayout({ children }: { children: ReactNode }) {
         </div>
       </main>
       <BuscaRapida />
+      {!equipeDoSistema && <AceiteDocumentos />}
     </div>
   );
 }

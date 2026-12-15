@@ -25,6 +25,9 @@
   --cor-apagado: #8a8a82; /* só ícones e traços decorativos, nunca texto */
   /* Destaque: o índigo da marca, mais fechado para ler bem em texto e botão. */
   --cor-destaque: #3b2dc9;
+  --cor-marca-verde: #25db6c;
+  /* A faixa da marca: barra de carregamento e topo do modal dos planos. */
+  --gradiente-marca: linear-gradient(90deg, var(--cor-destaque) 40%, var(--cor-marca-verde));
   --cor-destaque-hover: #2e2399;
   --cor-destaque-texto: #3b2dc9;
   --cor-destaque-fundo: #e5e3f8;
@@ -244,17 +247,18 @@ svg {
   border-right: 1px solid var(--menu-borda);
   display: flex;
   flex-direction: column;
-  padding: 18px 12px 14px;
+  padding: 16px 12px 12px;
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 10px;
-  padding: 0 8px 14px;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0 8px 16px;
   border-bottom: 1px solid var(--menu-borda);
 }
 /* Logo (components/Logo.tsx): moldura de reconhecimento com o check. */
@@ -301,16 +305,29 @@ svg {
   flex-direction: column;
   gap: 2px;
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Se o menu não couber, rola com uma barra fina, sem as setas. */
   scrollbar-width: thin;
   scrollbar-color: var(--cor-borda-forte) transparent;
+}
+.nav::-webkit-scrollbar {
+  width: 6px;
+}
+.nav::-webkit-scrollbar-button {
+  display: none;
+}
+.nav::-webkit-scrollbar-thumb {
+  background: var(--cor-borda-forte);
+  border-radius: 3px;
 }
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 36px;
-  padding: 6px 10px;
+  padding: 8px 12px;
   border-radius: var(--raio-controle);
   color: var(--menu-texto);
   font-weight: 500;
@@ -381,7 +398,7 @@ svg {
   overflow-y: auto;
   background: var(--cor-superficie);
   border-radius: var(--raio-modal) var(--raio-modal) 0 0;
-  padding: 10px 16px calc(18px + env(safe-area-inset-bottom));
+  padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
   animation: abrir-folha 0.2s ease-out;
 }
 @keyframes abrir-folha {
@@ -398,13 +415,13 @@ svg {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 4px 2px;
+  padding: 8px 4px 2px;
 }
 .menu-celular-topo strong {
   font-size: 17px;
 }
 .menu-celular-grupo h2 {
-  margin: 14px 10px 4px;
+  margin: 16px 8px 4px;
   font-size: 13px;
   font-weight: 600;
   color: var(--cor-texto-suave);
@@ -414,7 +431,7 @@ svg {
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  padding: 10px;
+  padding: 12px;
   border-radius: var(--raio-controle);
   color: var(--cor-texto-2);
   font-size: 15px;
@@ -441,9 +458,9 @@ svg {
 .menu-celular-conta {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  padding: 14px 4px 0;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 16px 4px 0;
   border-top: 1px solid var(--cor-borda);
 }
 .menu-celular-quem {
@@ -473,7 +490,7 @@ svg {
   font-size: 12.5px;
   font-weight: 700;
   line-height: 20px;
-  padding: 0 7px;
+  padding: 0 8px;
   border-radius: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -508,11 +525,21 @@ svg {
   font-size: 13px;
   color: var(--cor-texto-suave);
 }
+/* Sair: só o ícone (com nome para o leitor de tela e dica no hover), para
+   o nome e a escola da conta terem a largura do rodapé. */
 .sidebar .btn-sair {
-  flex-shrink: 0;
-  padding: 0 10px;
-  min-height: 34px;
+  width: 36px;
+  height: 36px;
   background: transparent;
+  border-color: transparent;
+}
+.sidebar .btn-sair:hover {
+  background: var(--menu-hover);
+  border-color: var(--menu-borda);
+}
+.sidebar .btn-sair svg {
+  width: 18px;
+  height: 18px;
 }
 
 /* A área ao lado do menu ocupa o resto da tela, e o conteúdo fica
@@ -573,12 +600,15 @@ svg {
   font-weight: 600;
   line-height: 1.25;
   color: var(--cor-texto);
+  text-wrap: balance;
 }
+/* Subtítulos e legendas sem palavra sozinha na última linha. */
 .greeting p {
   color: var(--cor-texto-suave);
   font-size: 15px;
   margin-top: 4px;
   max-width: 72ch;
+  text-wrap: pretty;
 }
 .topbar-actions {
   grid-area: acoes;
@@ -680,7 +710,7 @@ svg {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  padding: 16px 20px 18px;
+  padding: 16px 20px 20px;
   border-left: 1px solid var(--cor-borda);
 }
 .indicador:first-child {
@@ -751,7 +781,7 @@ svg {
 .medidor {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 140px;
 }
 .medidor-trilha {
@@ -823,6 +853,7 @@ svg {
   order: 3;
   font-size: 14px;
   color: var(--cor-texto-suave);
+  text-wrap: pretty;
 }
 .panel-meta {
   font-size: 14px;
@@ -844,7 +875,7 @@ a.panel-meta:hover {
 .chart-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
+  gap: 8px 16px;
   margin-top: 12px;
   font-size: 14px;
   color: var(--cor-texto-2);
@@ -854,7 +885,7 @@ a.panel-meta:hover {
   height: 10px;
   border-radius: 2px;
   display: inline-block;
-  margin-right: 6px;
+  margin-right: 8px;
   background: var(--cor-destaque);
 }
 
@@ -862,7 +893,7 @@ a.panel-meta:hover {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--cor-borda);
 }
 .turma-row:last-child {
@@ -912,9 +943,9 @@ a.panel-meta:hover {
   font-size: 13px;
   font-weight: 600;
   line-height: 18px;
-  padding: 0 6px;
+  padding: 0 8px;
   border-radius: 4px;
-  margin-left: 6px;
+  margin-left: 8px;
   vertical-align: middle;
 }
 .badge {
@@ -1069,7 +1100,7 @@ a.panel-meta:hover {
   font-weight: 600;
   color: var(--cor-texto-suave);
   background: var(--cor-superficie-2);
-  padding: 10px 12px;
+  padding: 12px 12px;
   border-bottom: 1px solid var(--cor-borda);
   vertical-align: bottom;
 }
@@ -1112,7 +1143,7 @@ a.panel-meta:hover {
 .student-cell {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .student-cell .avatar {
   width: 32px;
@@ -1120,7 +1151,7 @@ a.panel-meta:hover {
   font-size: 12px;
 }
 .student-name {
-  font-weight: 600;
+  font-weight: 500;
 }
 .student-turma {
   font-size: 14px;
@@ -1141,7 +1172,7 @@ a.panel-meta:hover {
 .filtro {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 .filtro-rotulo {
@@ -1162,11 +1193,11 @@ a.panel-meta:hover {
 .pill-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 .filter-pill {
   min-height: 40px;
-  padding: 0 14px;
+  padding: 0 16px;
   border-radius: var(--raio-controle);
   border: 1px solid var(--cor-borda-forte);
   background: var(--cor-superficie);
@@ -1196,17 +1227,30 @@ a.panel-meta:hover {
   font-size: 14px;
   color: var(--cor-texto-suave);
   margin-bottom: 12px;
+  text-wrap: pretty;
 }
 .results-caption strong {
   color: var(--cor-texto);
   font-weight: 600;
 }
 
-/* Nome do aluno que abre a ficha dele. */
-/* Nome do aluno (ou de quem abre a ficha) como link: o mesmo em todas as
-   tabelas e listas, com sublinhado discreto que fica forte no hover. */
+/* Nome do aluno como link para a ficha: o mesmo em todas as tabelas e
+   listas. Peso médio e sem sublinhado em repouso (listas longas ficavam
+   carregadas); o sublinhado aparece no hover e no foco. */
 .link-aluno,
-a.student-name,
+a.student-name {
+  font-weight: 500;
+  color: var(--cor-texto);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.link-aluno:is(:hover, :focus-visible),
+a.student-name:is(:hover, :focus-visible) {
+  color: var(--cor-destaque-texto);
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+/* Link forte dentro de um texto: sublinhado discreto, para não depender só da cor. */
 a.link-forte {
   font-weight: 600;
   color: var(--cor-texto);
@@ -1214,8 +1258,6 @@ a.link-forte {
   text-decoration-color: var(--cor-borda-forte);
   text-underline-offset: 3px;
 }
-.link-aluno:hover,
-a.student-name:hover,
 a.link-forte:hover {
   color: var(--cor-destaque-texto);
   text-decoration-color: currentColor;
@@ -1294,6 +1336,7 @@ a.link-forte:hover {
 .empty-state p {
   max-width: 52ch;
   margin: 0 auto;
+  text-wrap: pretty;
 }
 .empty-state a {
   color: var(--cor-destaque-texto);
@@ -1308,18 +1351,48 @@ a.link-forte:hover {
   margin: 0 auto 12px;
 }
 
+/* Estado vazio dentro de um painel ao lado de uma lista: menor, com a dica
+   e o atalho logo abaixo (Presenças). */
+.empty-state--compacto {
+  padding: 24px 16px;
+}
+.empty-state--compacto svg {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 8px;
+}
+.empty-state .empty-state-dica {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--cor-texto-suave);
+}
+.empty-state a.btn {
+  margin-top: 12px;
+  color: var(--cor-texto);
+  font-weight: 600;
+  text-decoration: none;
+}
+/* Presenças: no computador, o painel dos presentes acompanha a rolagem da
+   lista ao lado, em vez de deixar um vazio grande embaixo dele. */
+@media (min-width: 1081px) {
+  .grid-presencas > .panel:first-child {
+    position: sticky;
+    top: 16px;
+  }
+}
+
 /* ---------- Turmas view ---------- */
 .turmas-grid {
   display: grid;
-  grid-template-columns: 340px 1fr;
+  grid-template-columns: 360px 1fr;
   gap: 20px;
   align-items: start;
 }
 .turma-summary-item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 15px 4px;
+  gap: 12px;
+  padding: 12px 8px;
   border-bottom: 1px solid var(--mist-200);
   cursor: pointer;
   transition: background 0.15s;
@@ -1340,16 +1413,40 @@ a.link-forte:hover {
 .turma-summary-item:last-child {
   border-bottom: none;
 }
+/* Nome da turma numa linha só ("3ª SÉRIE A"), com a pontualidade à
+   direita; o que não couber termina em reticências (o nome inteiro fica
+   na dica). */
+.ts-linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
 .ts-name {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 14.5px;
-  width: 46px;
-  flex-shrink: 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ts-info {
   flex: 1;
   min-width: 0;
+}
+.ts-legenda-barra {
+  display: inline-block;
+  width: 16px;
+  height: 6px;
+  margin-right: 8px;
+  vertical-align: middle;
+  border-radius: 99px;
+  background: var(--faixa-ok);
+}
+/* Turma nas tabelas: numa linha só, sem quebrar "3ª SÉRIE A". */
+:is(.data-table, .tabela) .celula-turma {
+  white-space: nowrap;
 }
 .ts-count {
   font-size: 14px;
@@ -1359,7 +1456,7 @@ a.link-forte:hover {
   height: 6px;
   background: var(--mist-200);
   border-radius: 99px;
-  margin-top: 6px;
+  margin-top: 8px;
   overflow: hidden;
 }
 .ts-bar-fill {
@@ -1370,7 +1467,6 @@ a.link-forte:hover {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   font-size: 14px;
-  width: 52px;
   text-align: right;
   flex-shrink: 0;
 }
@@ -1425,7 +1521,7 @@ a.link-forte:hover {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 .timeline-note {
   font-size: 15px;
@@ -1447,7 +1543,7 @@ a.link-forte:hover {
   gap: 12px 32px;
 }
 .report-item {
-  padding: 18px 0;
+  padding: 20px 0;
   border-bottom: 1px solid var(--cor-borda);
 }
 .report-item:last-child {
@@ -1477,7 +1573,7 @@ a.link-forte:hover {
 }
 .report-campo {
   max-width: 340px;
-  margin: 14px 0 0;
+  margin: 16px 0 0;
 }
 .report-campo input {
   min-height: 40px;
@@ -1518,6 +1614,28 @@ a.link-forte:hover {
   }
 }
 
+/* ---------- VLibras (components/VLibras.tsx) ----------
+   O plugin do governo põe o botão e a janela do avatar em shadow DOM com
+   z-index máximo, por cima até das janelas de diálogo. Uma camada própria
+   (position + z-index nos elementos hospedeiros) prende tudo abaixo do
+   fundo dos modais (100) e dos avisos (200). O botão fica no canto de baixo,
+   com margem, e no celular acima da barra de navegação. */
+:root {
+  --vlibras-baixo: 16px;
+  --vlibras-direita: 16px;
+}
+@media (max-width: 720px) {
+  :root {
+    --vlibras-baixo: calc(76px + env(safe-area-inset-bottom));
+    --vlibras-direita: 12px;
+  }
+}
+#vlibras-access-wrapper,
+#vlibras-app-root {
+  position: relative;
+  z-index: 90 !important;
+}
+
 /* ---------- Modais ---------- */
 .modal-overlay {
   position: fixed;
@@ -1527,19 +1645,56 @@ a.link-forte:hover {
   align-items: center;
   justify-content: center;
   z-index: 100;
-  padding: 20px;
+  padding: 16px;
 }
+/* Janela: cabeçalho e rodapé fixos, só o corpo rola (components/Modal.tsx).
+   --modal-esp é a margem interna, menor no celular. */
 .modal {
+  --modal-esp: 24px;
   background: var(--cor-superficie);
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-modal);
   box-shadow: var(--sombra-flutuante);
   width: 480px;
   max-width: 100%;
-  padding: 24px;
-  max-height: 86vh;
-  overflow-y: auto;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   animation: modalIn 0.18s ease;
+}
+.modal:focus,
+.menu-celular:focus {
+  outline: none;
+}
+.modal-corpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--modal-esp) var(--modal-esp);
+}
+/* Os botões do formulário ficam presos embaixo enquanto o corpo rola. */
+.modal-corpo .modal-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--cor-superficie);
+  margin: 16px calc(-1 * var(--modal-esp)) 0;
+  padding: 12px var(--modal-esp);
+  border-top: 1px solid var(--cor-borda);
+}
+.modal-corpo > .modal-actions:last-child,
+.modal-corpo > :last-child > .modal-actions:last-child {
+  margin-bottom: calc(-1 * var(--modal-esp));
+  padding-bottom: var(--modal-esp);
+}
+.modal > .modal-rodape {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 12px var(--modal-esp) var(--modal-esp);
+  border-top: 1px solid var(--cor-borda);
 }
 @keyframes modalIn {
   from {
@@ -1553,17 +1708,19 @@ a.link-forte:hover {
 }
 .modal-head {
   display: flex;
+  flex-shrink: 0;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 16px;
+  padding: var(--modal-esp) var(--modal-esp) 16px;
 }
 .modal-head h3 {
   font-family: var(--fonte);
   font-size: 19px;
   font-weight: 600;
   line-height: 1.3;
-  padding-top: 6px;
+  padding-top: 8px;
+  text-wrap: balance;
 }
 .modal-close {
   width: 40px;
@@ -1598,7 +1755,7 @@ a.link-forte:hover {
   font-size: 14px;
   font-weight: 600;
   color: var(--cor-texto);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 .modal-field select,
 .modal-field textarea,
@@ -1607,7 +1764,7 @@ a.link-forte:hover {
   min-height: 42px;
   border: 1px solid var(--cor-borda-forte);
   border-radius: var(--raio-controle);
-  padding: 9px 12px;
+  padding: 8px 12px;
   font-size: 15px;
   background: var(--cor-superficie);
   color: var(--cor-texto);
@@ -1635,7 +1792,7 @@ a.link-forte:hover {
   background: var(--cor-superficie-2);
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-controle);
-  padding: 12px 14px;
+  padding: 12px 16px;
   font-size: 15px;
   margin-bottom: 16px;
 }
@@ -1652,7 +1809,7 @@ a.link-forte:hover {
   background: var(--cor-superficie-2);
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-controle);
-  padding: 12px 14px;
+  padding: 12px 16px;
 }
 .modal-stat-value {
   font-family: var(--fonte);
@@ -1675,7 +1832,7 @@ a.link-forte:hover {
   color: var(--cor-perigo);
   font-size: 14px;
   font-weight: 500;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 .checkbox-field {
   display: flex;
@@ -1716,7 +1873,7 @@ a.link-forte:hover {
   gap: 12px;
   background: var(--toast-fundo);
   color: #fff;
-  padding: 12px 12px 12px 18px;
+  padding: 12px 12px 12px 20px;
   border-radius: var(--raio-painel);
   font-size: 15px;
   font-weight: 500;
@@ -1738,7 +1895,7 @@ a.link-forte:hover {
   line-height: 1;
   cursor: pointer;
   opacity: 0.7;
-  padding: 0 6px;
+  padding: 0 8px;
   border-radius: 50%;
 }
 .toast-acao {
@@ -1863,9 +2020,9 @@ a.link-forte:hover {
 }
 .auth-shell .btn {
   justify-content: normal;
-  gap: 6px;
+  gap: 8px;
   min-height: 0;
-  padding: 9px 16px;
+  padding: 8px 16px;
   font-size: 13px;
   font-weight: 700;
   /* Como era: o link com cara de botão herda a altura de linha da página
@@ -1914,14 +2071,14 @@ a.link-forte:hover {
   border: none;
   background: none;
   color: var(--ink-500);
-  padding: 6px 6px;
+  padding: 8px 8px;
 }
 .auth-shell .btn-text:hover {
   color: var(--indigo-texto);
   background: none;
 }
 .auth-shell .btn-sm {
-  padding: 6px 13px;
+  padding: 8px 12px;
   font-size: 12px;
 }
 .auth-shell .btn:disabled {
@@ -1977,7 +2134,7 @@ a.link-forte:hover {
   background: linear-gradient(150deg, #3a27d6, #241a7a);
 }
 .auth-logo {
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 .auth-illustration-inner {
   position: relative;
@@ -2041,7 +2198,7 @@ a.link-forte:hover {
   font-family: var(--font-display);
   font-size: 34px;
   font-weight: 700;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 .auth-illustration p {
   font-size: 15px;
@@ -2065,7 +2222,7 @@ a.link-forte:hover {
 .auth-marca {
   display: none;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 28px;
   font-family: var(--font-display);
   font-weight: 700;
@@ -2085,14 +2242,14 @@ a.link-forte:hover {
 .auth-form .auth-sub {
   color: var(--ink-500);
   font-size: 13px;
-  margin-bottom: 26px;
+  margin-bottom: 24px;
 }
 .auth-form label {
   display: block;
   font-size: 12.5px;
   font-weight: 700;
   color: var(--ink-700);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   margin-top: 16px;
 }
 .auth-form label:first-of-type {
@@ -2102,21 +2259,21 @@ a.link-forte:hover {
   width: 100%;
   border: 1px solid var(--mist-200);
   border-radius: var(--radius-sm);
-  padding: 11px 13px;
+  padding: 12px 12px;
   font-size: 13.5px;
   background: var(--surface);
 }
 .auth-form .btn-primary {
   width: 100%;
   justify-content: center;
-  margin-top: 22px;
-  padding: 11px 16px;
+  margin-top: 24px;
+  padding: 12px 16px;
 }
 .auth-switch {
   text-align: center;
   font-size: 13px;
   color: var(--ink-500);
-  margin-top: 18px;
+  margin-top: 16px;
 }
 .auth-switch a {
   color: var(--indigo-texto);
@@ -2177,7 +2334,7 @@ a.link-forte:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 8px 8px;
   font-size: 18px;
   font-weight: 600;
   line-height: 1.3;
@@ -2240,7 +2397,7 @@ a.link-forte:hover {
   color: var(--cor-texto-2);
 }
 .downloads-note h2 {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   font-size: 18px;
   font-weight: 600;
   color: var(--cor-texto);
@@ -2248,7 +2405,7 @@ a.link-forte:hover {
 .downloads-note ol {
   display: grid;
   gap: 8px;
-  padding-left: 22px;
+  padding-left: 24px;
 }
 .downloads-note li::marker {
   font-weight: 600;
@@ -2283,7 +2440,7 @@ a.link-forte:hover {
 .marca-publica {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font-family: var(--fonte);
   font-weight: 600;
   font-size: 17px;
@@ -2294,7 +2451,7 @@ a.link-forte:hover {
      celular: descem para a linha de baixo em vez de alargar a página. */
   .top-public-nav {
     flex-wrap: wrap;
-    padding: 10px 16px;
+    padding: 12px 16px;
   }
 }
 
@@ -2367,7 +2524,7 @@ a.link-forte:hover {
     width: auto;
     height: auto;
     flex-direction: row;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
     border-right: none;
     border-top: 1px solid var(--menu-borda);
     z-index: 60;
@@ -2393,8 +2550,8 @@ a.link-forte:hover {
     width: auto;
     flex-direction: column;
     justify-content: center;
-    gap: 3px;
-    padding: 7px 2px;
+    gap: 4px;
+    padding: 8px 2px;
     font-size: 12px;
   }
   .nav-item .label {
@@ -2413,7 +2570,7 @@ a.link-forte:hover {
     top: 2px;
     right: calc(50% - 24px);
     min-width: 17px;
-    padding: 0 5px;
+    padding: 0 4px;
     font-size: 11px;
     line-height: 17px;
     text-align: center;
@@ -2449,7 +2606,7 @@ a.link-forte:hover {
       "titulo busca tema"
       "acoes acoes acoes";
     align-items: start;
-    margin-bottom: 22px;
+    margin-bottom: 24px;
   }
   .greeting h1 {
     font-size: 23px;
@@ -2515,7 +2672,7 @@ a.link-forte:hover {
   list-style: none;
 }
 .ocorrencia-item {
-  padding: 18px 20px;
+  padding: 20px 20px;
   border-bottom: 1px solid var(--cor-borda);
 }
 .ocorrencia-item:last-child {
@@ -2568,8 +2725,8 @@ a.link-forte:hover {
 .aviso-inline {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 8px;
+  padding: 12px 16px;
   margin-bottom: 16px;
   border-radius: var(--radius-sm, 10px);
   background: var(--aviso-fundo);
@@ -2604,7 +2761,7 @@ a.link-forte:hover {
 .auth-form .auth-lembrar {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
   margin-top: 16px;
   font-size: 13px;
   font-weight: 600;
@@ -2631,7 +2788,7 @@ a.link-forte:hover {
 .sidebar-conta {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
   margin: -4px;
@@ -2640,6 +2797,10 @@ a.link-forte:hover {
 }
 .sidebar-conta:hover {
   background: var(--menu-hover);
+}
+.sidebar-conta-texto {
+  flex: 1;
+  min-width: 0;
 }
 .sidebar-conta .user-name,
 .sidebar-conta .user-role {
@@ -2664,7 +2825,7 @@ a.link-forte:hover {
   gap: 8px;
   min-height: 44px;
   margin-bottom: -1px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 0;
   border-bottom: 3px solid transparent;
   border-radius: var(--raio-controle) var(--raio-controle) 0 0;
@@ -2693,9 +2854,9 @@ a.link-forte:hover {
 .conta-resumo {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   padding-bottom: 20px;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
   border-bottom: 1px solid var(--mist-200);
 }
 .conta-resumo strong {
@@ -2717,15 +2878,24 @@ a.link-forte:hover {
   max-width: 460px;
 }
 .dica-campo {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 14px;
   color: var(--cor-texto-suave);
+  text-wrap: pretty;
+}
+/* Dica de um par de campos lado a lado (início e fim): logo abaixo deles. */
+.modal-field-row + .dica-do-grupo {
+  margin-top: -8px;
+}
+/* Observação solta no fim do formulário, separada da dica de cima. */
+.modal-nota {
+  margin-top: 16px;
 }
 .acoes-form {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 6px;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .opcoes-tema {
@@ -2746,8 +2916,8 @@ a.link-forte:hover {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 16px;
   border: 1px solid var(--cor-borda-forte);
   border-radius: var(--raio-painel);
   cursor: pointer;
@@ -2800,20 +2970,20 @@ a.link-forte:hover {
 }
 
 .secao-sons {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 .linha-preferencia {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 0;
+  padding: 16px 0;
   border-top: 1px solid var(--mist-200);
 }
 .controle-volume {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .controle-volume .icon {
   width: 17px;
@@ -2883,8 +3053,8 @@ a.link-forte:hover {
 .aparelho {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 0;
+  gap: 16px;
+  padding: 16px 0;
   border-top: 1px solid var(--cor-borda);
 }
 .aparelho:first-child {
@@ -2912,7 +3082,7 @@ a.link-forte:hover {
   font-weight: 600;
 }
 .aparelho-meta {
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: 14px;
   color: var(--ink-500);
 }
@@ -2965,7 +3135,7 @@ a.link-forte:hover {
   transform: rotate(180deg);
 }
 .faq-resposta {
-  padding: 0 0 14px;
+  padding: 0 0 16px;
   font-size: 15px;
   line-height: 1.6;
   color: var(--cor-texto-2);
@@ -2982,7 +3152,7 @@ a.link-forte:hover {
   }
 }
 .form-chamado {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .form-chamado .btn-primary {
   display: inline-flex;
@@ -3047,12 +3217,12 @@ a.link-forte:hover {
   font-size: 15px;
 }
 .chamado-mensagem {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   color: var(--cor-texto-2);
 }
 .chamado-resposta {
   margin-top: 12px;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-left: 3px solid var(--cor-sucesso);
   border-radius: 0 var(--raio-controle) var(--raio-controle) 0;
   background: var(--cor-superficie-2);
@@ -3075,7 +3245,7 @@ a.link-forte:hover {
 }
 .chamado-responder label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
 }
@@ -3083,7 +3253,7 @@ a.link-forte:hover {
   width: 100%;
   min-height: 88px;
   margin-bottom: 8px;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--cor-borda-forte);
   border-radius: var(--raio-controle);
   background: var(--cor-superficie);
@@ -3127,7 +3297,7 @@ a.link-forte:hover {
 .nav-grupo {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 .nav-grupo + .nav-grupo {
   margin-top: 8px;
@@ -3138,7 +3308,53 @@ a.link-forte:hover {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--menu-suave);
-  padding: 4px 10px 2px;
+  padding: 4px 12px 2px;
+}
+/* Telas baixas (notebook de 720px de altura): o menu inteiro cabe sem
+   rolar, com itens e títulos mais justos. */
+@media (min-width: 721px) and (max-height: 820px) {
+  .sidebar {
+    padding: 12px 12px 8px;
+  }
+  .brand {
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+  }
+  .brand .logo {
+    width: 28px;
+    height: 28px;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .nav-grupo {
+    gap: 0;
+  }
+  .nav-grupo + .nav-grupo {
+    margin-top: 4px;
+  }
+  .nav-grupo-titulo {
+    font-size: 11px;
+    line-height: 16px;
+    padding: 4px 8px 0;
+  }
+  .nav-item {
+    min-height: 30px;
+    padding: 4px 8px;
+    font-size: 14.5px;
+  }
+  .nav-item .icon {
+    width: 18px;
+    height: 18px;
+  }
+  .sidebar-footer {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .sidebar-footer .avatar {
+    width: 32px;
+    height: 32px;
+  }
 }
 @media (max-width: 720px) {
   .nav-grupo-titulo {
@@ -3164,14 +3380,14 @@ a.link-forte:hover {
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-painel);
   box-shadow: var(--sombra-flutuante);
-  padding: 10px 12px;
+  padding: 12px 12px;
   font-size: 14px;
   min-width: 220px;
 }
 .grafico-dica-titulo {
   font-weight: 600;
   color: var(--cor-texto);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 .grafico-dica-titulo::first-letter,
 .grafico-tabela td:first-child::first-letter {
@@ -3199,8 +3415,8 @@ a.link-forte:hover {
   font-variant-numeric: tabular-nums;
 }
 .grafico-dica-rodape {
-  margin-top: 6px;
-  padding-top: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid var(--cor-borda);
   color: var(--cor-texto-suave);
 }
@@ -3208,7 +3424,7 @@ a.link-forte:hover {
   margin-top: 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 .grafico-tendencia {
   display: flex;
@@ -3266,7 +3482,7 @@ a.link-forte:hover {
 .aviso-dia {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
   padding: 12px 16px;
   border-radius: var(--raio-painel);
   background: var(--cor-aviso-fundo);
@@ -3290,7 +3506,7 @@ a.link-forte:hover {
 .nota-dados {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: 4px;
 }
 .nota-dados svg {
@@ -3323,7 +3539,7 @@ a.link-forte:hover {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 14px 20px 16px;
+  padding: 16px 20px 16px;
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -3404,7 +3620,7 @@ button.card-resumo .card-resumo-rotulo {
   border-color: var(--saida-100);
 }
 .badge + .badge {
-  margin-left: 6px;
+  margin-left: 8px;
 }
 .data-table .taxa {
   color: var(--ink-500);
@@ -3412,7 +3628,7 @@ button.card-resumo .card-resumo-rotulo {
 }
 .acoes-linha {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   justify-content: flex-end;
   flex-wrap: wrap;
   align-items: center;
@@ -3425,7 +3641,7 @@ button.card-resumo .card-resumo-rotulo {
   align-items: center;
   gap: 12px 24px;
   flex-wrap: wrap;
-  padding: 14px 20px;
+  padding: 16px 20px;
   background: var(--cor-superficie);
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-painel);
@@ -3451,7 +3667,7 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 6px;
+  gap: 8px;
 }
 @media (max-width: 1080px) {
   .indicador-situacao {
@@ -3466,7 +3682,7 @@ button.card-resumo .card-resumo-rotulo {
   margin-top: 12px;
 }
 .ficha-nota {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 /* ---------- Formulários das telas novas ---------- */
@@ -3480,7 +3696,7 @@ button.card-resumo .card-resumo-rotulo {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   padding: 8px 8px 8px 12px;
   border: 1px solid var(--cor-borda-forte);
   border-radius: var(--raio-controle);
@@ -3488,7 +3704,7 @@ button.card-resumo .card-resumo-rotulo {
   font-size: 15px;
 }
 .filtro-total {
-  padding-bottom: 10px;
+  padding-bottom: 12px;
 }
 /* Celular: cada filtro ocupa a linha inteira. */
 @media (max-width: 480px) {
@@ -3502,7 +3718,7 @@ button.card-resumo .card-resumo-rotulo {
 .lista-escolha {
   display: flex;
   flex-direction: column;
-  margin-top: 6px;
+  margin-top: 8px;
   max-height: 260px;
   overflow-y: auto;
   border: 1px solid var(--mist-200);
@@ -3516,8 +3732,8 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
+  gap: 8px;
+  padding: 8px 12px;
   border: none;
   border-bottom: 1px solid var(--mist-100);
   background: none;
@@ -3539,12 +3755,12 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   gap: 8px;
   list-style: none;
-  margin: 0 0 14px;
+  margin: 0 0 16px;
   padding: 0;
 }
 .etapas li {
   flex: 1;
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 3px solid var(--cor-borda);
   font-size: 14px;
   font-weight: 600;
@@ -3580,14 +3796,14 @@ button.card-resumo .card-resumo-rotulo {
 .escolha-canal legend {
   font-size: 14px;
   font-weight: 700;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 .opcao-canal {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 6px 6px 0;
-  padding: 7px 12px;
+  gap: 8px;
+  margin: 0 8px 8px 0;
+  padding: 8px 12px;
   border: 1px solid var(--mist-200);
   border-radius: 999px;
   font-size: 15px;
@@ -3599,22 +3815,72 @@ button.card-resumo .card-resumo-rotulo {
   background: var(--indigo-50);
   color: var(--indigo-texto);
 }
+.opcao-canal {
+  position: relative;
+}
+/* Rádio desenhado (o nativo fica invisível, mas é ele que recebe teclado e leitor de tela). */
 .opcao-canal input {
-  accent-color: var(--indigo);
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
   margin: 0;
+  pointer-events: none;
+}
+.opcao-canal-marca {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--cor-borda-forte);
+  border-radius: 50%;
+  background: var(--cor-superficie, transparent);
+}
+.opcao-canal.ativa .opcao-canal-marca {
+  border-color: var(--indigo);
+}
+.opcao-canal.ativa .opcao-canal-marca::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--indigo);
+}
+.opcao-canal:has(input:focus-visible) {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+.cpf-responsavel {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 /* Escolha entre duas ou três visões de uma lista (ex.: Responsáveis). */
 .abas-mini {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
+  padding: 4px;
   border-radius: var(--raio-controle);
   border: 1px solid var(--cor-borda);
   background: var(--cor-superficie-2);
 }
+/* Abas no topo de um painel (Responsáveis): linha própria, sem o vazio
+   que sobrava em cima quando dividiam a linha com um campo de busca. */
+.abas-do-painel {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.filter-bar--justa {
+  margin-bottom: 16px;
+}
 .abas-mini button {
   min-height: 34px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 1px solid transparent;
   border-radius: 4px;
   background: none;
@@ -3690,7 +3956,7 @@ button.card-resumo .card-resumo-rotulo {
     width: 100%;
   }
   .historico-filtros .segmentado button {
-    padding: 0 6px;
+    padding: 0 8px;
     font-size: 14px;
   }
   .segmentado .rotulo-longo:has(+ .rotulo-curto) {
@@ -3708,8 +3974,8 @@ button.card-resumo .card-resumo-rotulo {
 .segmentado-contagem {
   display: inline-block;
   min-width: 20px;
-  margin-left: 6px;
-  padding: 0 6px;
+  margin-left: 8px;
+  padding: 0 8px;
   border-radius: 10px;
   background: var(--cor-superficie-2);
   font-size: 13px;
@@ -3724,7 +3990,7 @@ button.card-resumo .card-resumo-rotulo {
 }
 /* Lista separada por mês: a linha do mês fica como um título discreto. */
 .tabela-agrupada .linha-grupo th {
-  padding: 10px 20px 6px;
+  padding: 12px 20px 8px;
   background: var(--cor-superficie-2);
   font-size: 13px;
   font-weight: 600;
@@ -3738,9 +4004,9 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  margin: 0 0 18px;
-  padding: 14px 18px;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  padding: 16px 20px;
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-painel);
   background: var(--cor-superficie);
@@ -3760,7 +4026,7 @@ button.card-resumo .card-resumo-rotulo {
 }
 .lista-ano-letivo > li {
   border-top: 1px solid var(--cor-borda);
-  padding: 10px 0;
+  padding: 12px 0;
 }
 .ano-letivo-turma,
 .ano-letivo-alunos li {
@@ -3776,7 +4042,7 @@ button.card-resumo .card-resumo-rotulo {
 .ano-letivo-alunos {
   margin: 8px 0 4px 28px;
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 .ano-letivo-alunos li {
   font-size: 14px;
@@ -3787,13 +4053,13 @@ button.card-resumo .card-resumo-rotulo {
 .ano-letivo-vazias {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  margin: 14px 0 4px;
+  gap: 8px;
+  margin: 16px 0 4px;
   font-size: 14px;
   cursor: pointer;
 }
 .ano-letivo-vazias input {
-  margin-top: 3px;
+  margin-top: 4px;
   flex-shrink: 0;
 }
 .ano-letivo-confirmacao {
@@ -3815,7 +4081,7 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 8px;
 }
 .turmas-encerradas {
   margin-top: 20px;
@@ -3839,7 +4105,7 @@ button.card-resumo .card-resumo-rotulo {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 12px;
+  gap: 8px 12px;
   padding: 8px 0;
   border-top: 1px solid var(--cor-borda);
 }
@@ -3864,7 +4130,7 @@ button.card-resumo .card-resumo-rotulo {
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 16px;
-  padding: 10px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--cor-borda);
 }
 .historico-escolar li:first-child {
@@ -3913,7 +4179,7 @@ button.card-resumo .card-resumo-rotulo {
   display: grid;
   grid-template-columns: minmax(140px, 200px) 1fr;
   gap: 2px 16px;
-  padding: 10px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--cor-borda);
 }
 .lista-dados > div:last-child {
@@ -3940,7 +4206,7 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   margin-bottom: 12px;
   border-radius: var(--raio-controle);
   background: var(--cor-aviso-fundo);
@@ -3967,12 +4233,12 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .horario-edicao input,
 .campo-regra-entrada input {
   min-height: 40px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--cor-borda-forte);
   border-radius: var(--raio-controle);
   background: var(--cor-superficie);
@@ -3986,7 +4252,7 @@ button.card-resumo .card-resumo-rotulo {
 .seletor-ano {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .form-calendario {
   display: flex;
@@ -4012,7 +4278,7 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--cor-borda);
   font-size: 15px;
 }
@@ -4048,7 +4314,7 @@ button.card-resumo .card-resumo-rotulo {
 }
 .campo-regra label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
 }
@@ -4069,7 +4335,7 @@ button.card-resumo .card-resumo-rotulo {
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  padding: 14px 0;
+  padding: 16px 0;
   border-top: 1px solid var(--cor-borda);
 }
 .lista-equipe {
@@ -4082,7 +4348,7 @@ button.card-resumo .card-resumo-rotulo {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 14px 0;
+  padding: 16px 0;
   border-bottom: 1px solid var(--cor-borda);
 }
 .membro:last-child {
@@ -4116,7 +4382,7 @@ button.card-resumo .card-resumo-rotulo {
   gap: 16px;
 }
 .guia h2 {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   font-family: var(--fonte);
   font-size: 18px;
   font-weight: 600;
@@ -4144,7 +4410,7 @@ button.card-resumo .card-resumo-rotulo {
 .guia-fluxo li {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 0 16px;
   border-left: 1px solid var(--cor-borda);
 }
@@ -4180,8 +4446,8 @@ button.card-resumo .card-resumo-rotulo {
   }
   .guia-fluxo li {
     flex-direction: row;
-    gap: 14px;
-    padding: 14px 0;
+    gap: 16px;
+    padding: 16px 0;
     border-left: none;
     border-top: 1px solid var(--cor-borda);
   }
@@ -4199,7 +4465,7 @@ button.card-resumo .card-resumo-rotulo {
 .guia-pagina {
   display: flex;
   gap: 12px;
-  padding: 14px 0;
+  padding: 16px 0;
   border-top: 1px solid var(--cor-borda);
 }
 .guia-pagina > .icon {
@@ -4250,7 +4516,7 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
   padding: 12px;
   margin-bottom: 12px;
   border: 1px solid var(--indigo-100);
@@ -4261,7 +4527,7 @@ button.card-resumo .card-resumo-rotulo {
 .escola-escolhida > div {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 .escola-escolhida span {
   font-size: 12.5px;
@@ -4275,7 +4541,7 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 20px 0;
   text-align: center;
   animation: subir 0.4s ease both;
@@ -4369,7 +4635,7 @@ button.card-resumo .card-resumo-rotulo {
   position: relative;
 }
 .campo-senha input {
-  padding-right: 46px;
+  padding-right: 48px;
 }
 /* O Edge desenha o próprio olhinho: fica só o nosso. */
 .campo-senha input::-ms-reveal,
@@ -4493,7 +4759,7 @@ button.card-resumo .card-resumo-rotulo {
 .esqueleto {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   animation: subir 0.3s ease both;
 }
 .esq {
@@ -4506,13 +4772,13 @@ button.card-resumo .card-resumo-rotulo {
   background: var(--surface);
   border: 1px solid var(--mist-200);
   border-radius: var(--radius-md);
-  padding: 6px 18px;
+  padding: 8px 20px;
 }
 .esq-linha {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 13px 0;
+  gap: 16px;
+  padding: 12px 0;
   border-bottom: 1px solid var(--mist-100);
 }
 .esq-linha:last-child {
@@ -4532,7 +4798,7 @@ button.card-resumo .card-resumo-rotulo {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 .esq-texto {
@@ -4552,7 +4818,7 @@ button.card-resumo .card-resumo-rotulo {
 .esq-hero {
   display: grid;
   grid-template-columns: 240px 1fr;
-  gap: 18px;
+  gap: 16px;
   align-items: center;
 }
 .esq-anel {
@@ -4573,12 +4839,12 @@ button.card-resumo .card-resumo-rotulo {
 .esq-grade-2 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
+  gap: 16px;
 }
 .esq-grade-3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
+  gap: 16px;
 }
 .esq-grafico {
   height: 280px;
@@ -4592,13 +4858,13 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 18px;
+  padding: 20px;
 }
 .esq-topo {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 .esq-titulo {
   height: 24px;
@@ -4641,7 +4907,9 @@ button.card-resumo .card-resumo-rotulo {
   width: 40%;
   height: 100%;
   border-radius: 0 3px 3px 0;
-  background: linear-gradient(90deg, transparent, var(--indigo) 40%, var(--emerald));
+  background: var(--gradiente-marca);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%);
+  mask-image: linear-gradient(90deg, transparent, #000 40%);
   animation: barra-indo 1.1s ease-in-out infinite;
 }
 .barra-progresso:not(.ativa) span {
@@ -4791,8 +5059,8 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  margin-top: 6px;
+  gap: 8px;
+  margin-top: 8px;
 }
 .reenviar-link .btn {
   width: 100%;
@@ -4848,7 +5116,7 @@ button.card-resumo .card-resumo-rotulo {
 }
 .aviso-email-pendente {
   margin-top: 8px;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--aviso-borda);
   background: var(--aviso-fundo);
@@ -4863,12 +5131,12 @@ button.card-resumo .card-resumo-rotulo {
   width: 100%;
   border: 1px solid var(--mist-200);
   border-radius: var(--radius-sm);
-  padding: 11px 13px;
+  padding: 12px 12px;
   font-size: 13.5px;
   background: var(--surface);
 }
 .auth-dica {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 12px;
   color: var(--ink-500);
   line-height: 1.45;
@@ -4890,13 +5158,13 @@ button.card-resumo .card-resumo-rotulo {
 .requisitos-senha ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 4px 14px;
+  gap: 4px 16px;
   margin-top: 8px;
 }
 .requisitos-senha li {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 12px;
   color: var(--ink-500);
   transition: color 0.2s;
@@ -4936,8 +5204,8 @@ button.card-resumo .card-resumo-rotulo {
 /* Aprovar um pedido escolhendo a permissão (Gestão ou Coordenação). */
 .escolha-papel {
   display: grid;
-  gap: 10px;
-  margin: 14px 0 0;
+  gap: 8px;
+  margin: 16px 0 0;
   border: 0;
   padding: 0;
 }
@@ -4949,7 +5217,7 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--mist-200);
   border-radius: var(--radius-md);
   cursor: pointer;
@@ -4963,7 +5231,7 @@ button.card-resumo .card-resumo-rotulo {
   box-shadow: 0 0 0 2px var(--indigo-100);
 }
 .opcao-papel input {
-  margin-top: 3px;
+  margin-top: 4px;
   accent-color: var(--indigo);
 }
 .opcao-papel b {
@@ -4989,7 +5257,7 @@ button.card-resumo .card-resumo-rotulo {
   padding: 1px 8px;
 }
 .modal .aviso-escola {
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 14px;
   font-weight: 600;
   color: var(--aviso-texto);
@@ -5018,7 +5286,7 @@ button.card-resumo .card-resumo-rotulo {
     flex: 1 1 140px;
   }
   .panel {
-    padding: 18px 16px;
+    padding: 20px 16px;
   }
   .panel-head {
     flex-wrap: wrap;
@@ -5029,14 +5297,10 @@ button.card-resumo .card-resumo-rotulo {
     white-space: normal;
   }
   .auth-card {
-    padding: 32px 18px;
-  }
-  .modal-overlay {
-    padding: 12px;
+    padding: 32px 20px;
   }
   .modal {
-    padding: 22px 18px;
-    max-height: 90vh;
+    --modal-esp: 16px;
   }
 }
 
@@ -5056,8 +5320,8 @@ button.card-resumo .card-resumo-rotulo {
   .tabela-cartoes tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 16px;
-    padding: 14px 16px;
+    gap: 8px 16px;
+    padding: 16px 16px;
     border-bottom: 1px solid var(--cor-borda);
   }
   .tabela-cartoes tr:last-child {
@@ -5114,7 +5378,7 @@ button.card-resumo .card-resumo-rotulo {
   }
   .panel-tabela .tabela-cartoes tr.linha-grupo th {
     display: block;
-    padding: 10px 16px 6px;
+    padding: 12px 16px 8px;
   }
 }
 
@@ -5125,8 +5389,8 @@ button.card-resumo .card-resumo-rotulo {
 .importacao-passos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 18px;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 .importacao-passos .panel {
   display: flex;
@@ -5145,8 +5409,8 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 26px 18px;
+  gap: 8px;
+  padding: 24px 20px;
   border: 2px dashed var(--mist-200);
   border-radius: var(--radius-md);
   background: var(--mist-100);
@@ -5184,8 +5448,8 @@ button.card-resumo .card-resumo-rotulo {
   cursor: progress;
 }
 .importacao-avisos {
-  margin: 0 0 14px;
-  padding: 10px 14px 10px 30px;
+  margin: 0 0 16px;
+  padding: 12px 16px 12px 32px;
   border: 1px solid var(--aviso-borda);
   border-radius: var(--radius-sm);
   background: var(--aviso-fundo);
@@ -5196,13 +5460,13 @@ button.card-resumo .card-resumo-rotulo {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 2px 0 6px;
+  margin: 2px 0 8px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 .importacao-titulo-tabela {
-  margin: 18px 0 4px;
+  margin: 16px 0 4px;
   font-family: var(--font-display);
   font-size: 15px;
 }
@@ -5227,15 +5491,15 @@ button.card-resumo .card-resumo-rotulo {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 18px;
+  gap: 16px;
+  margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--mist-200);
 }
 .importacao-acoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 .importacao-confirmar > .aviso-dia {
   flex: 1 1 320px;
@@ -5264,7 +5528,7 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 18px;
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -5295,13 +5559,13 @@ button.card-resumo .card-resumo-rotulo {
 .enviar-mensagem {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 18px;
+  gap: 16px;
   align-items: start;
 }
 .enviar-mensagem-campos {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 .enviar-mensagem-campos .panel,
 .enviar-mensagem-previa {
@@ -5322,7 +5586,7 @@ button.card-resumo .card-resumo-rotulo {
 .lista-contatos li {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--cor-borda);
 }
@@ -5358,7 +5622,7 @@ button.card-resumo .card-resumo-rotulo {
   list-style: none;
 }
 .lista-previa li {
-  padding: 12px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--mist-200);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -5367,7 +5631,7 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 .lista-previa-texto {
   margin: 8px 0 0;
@@ -5389,7 +5653,7 @@ button.card-resumo .card-resumo-rotulo {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 10px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--cor-borda);
 }
 .lista-resultados li:last-child {
@@ -5421,7 +5685,7 @@ button.card-resumo .card-resumo-rotulo {
   align-items: center;
   gap: 8px;
   height: 38px;
-  padding: 0 10px 0 12px;
+  padding: 0 12px 0 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--mist-200);
   background: var(--surface);
@@ -5448,7 +5712,7 @@ button.card-resumo .card-resumo-rotulo {
   background: var(--mist-100);
   border: 1px solid var(--mist-200);
   border-radius: 6px;
-  padding: 1px 6px;
+  padding: 1px 8px;
 }
 .busca-fundo {
   position: fixed;
@@ -5488,7 +5752,7 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px 18px;
+  padding: 16px 20px;
   border-bottom: 1px solid var(--mist-200);
 }
 .busca-campo .icon {
@@ -5506,10 +5770,10 @@ button.card-resumo .card-resumo-rotulo {
 }
 .busca-lista {
   overflow-y: auto;
-  padding: 6px 8px 8px;
+  padding: 8px 8px 8px;
 }
 .busca-grupo {
-  padding: 10px 10px 4px;
+  padding: 12px 12px 4px;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -5520,7 +5784,7 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 10px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
@@ -5569,22 +5833,22 @@ button.card-resumo .card-resumo-rotulo {
   transform: none;
 }
 .busca-vazia {
-  padding: 14px 20px 18px;
+  padding: 16px 20px 20px;
   font-size: 15px;
   color: var(--ink-500);
 }
 .busca-rodape {
   display: flex;
-  gap: 18px;
+  gap: 16px;
   flex-wrap: wrap;
-  padding: 10px 18px;
+  padding: 12px 20px;
   border-top: 1px solid var(--mist-200);
   background: var(--mist-100);
   font-size: 13px;
   color: var(--ink-500);
 }
 .busca-rodape kbd {
-  margin-right: 3px;
+  margin-right: 4px;
 }
 @media (max-width: 720px) {
   .busca-fundo {
@@ -5605,7 +5869,7 @@ button.card-resumo .card-resumo-rotulo {
 }
 .app .lista-escolha button {
   min-height: 44px;
-  padding: 10px 12px;
+  padding: 12px 12px;
   border-bottom-color: var(--cor-borda);
   font-size: 15px;
   color: var(--cor-texto);
@@ -5644,7 +5908,7 @@ button.card-resumo .card-resumo-rotulo {
   top: 8px;
   left: 8px;
   z-index: 200;
-  padding: 10px 16px;
+  padding: 12px 16px;
   border-radius: var(--raio-controle);
   background: var(--cor-destaque);
   color: #fff;
@@ -5707,7 +5971,7 @@ button.card-resumo .card-resumo-rotulo {
 /* Botões lado a lado numa célula: quando quebram de linha, o de baixo
    continua alinhado à esquerda (margem só à direita). */
 .celula-acoes .btn {
-  margin: 3px 8px 3px 0;
+  margin: 4px 8px 4px 0;
 }
 .celula-acoes .btn:last-child {
   margin-right: 0;
@@ -5731,7 +5995,7 @@ button.card-resumo .card-resumo-rotulo {
 /* Por que o provedor recusou a mensagem (sem o contato nem o texto). */
 .erro-envio {
   max-width: 300px;
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 13px;
   line-height: 1.4;
   color: var(--cor-perigo);
@@ -5748,56 +6012,40 @@ button.card-resumo .card-resumo-rotulo {
   margin-left: auto;
 }
 
-/* Escola > Envio automático: o e-mail e o WhatsApp da própria escola. */
+/* Escola > Envio de avisos: o e-mail e o WhatsApp do BioFrequência. */
 .canal-envio-topo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 12px;
+  gap: 8px 12px;
 }
-.canal-envio .canal-envio-erro {
-  max-width: none;
-  margin: 0 0 12px;
+.envio-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Os dois cartões (e-mail e WhatsApp) com a mesma altura e os botões
+   alinhados na base, mesmo com textos de tamanhos diferentes. */
+.grid-canais {
+  align-items: stretch;
+}
+.canal-envio {
+  display: flex;
+  flex-direction: column;
 }
 .canal-envio-acoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
-}
-.canal-envio-form,
-.canal-envio-teste {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--cor-borda);
-}
-.canal-envio-teste-linha {
-  display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-}
-.canal-envio-teste-linha input {
-  flex: 1 1 220px;
-  width: auto;
-  min-width: 0;
-}
-.canal-envio-ajuda {
   margin-top: 16px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--cor-texto-suave);
 }
-.canal-envio-ajuda summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--cor-texto);
-}
-.canal-envio-passos {
-  display: grid;
-  gap: 8px;
-  margin: 10px 0 8px;
-  padding-left: 20px;
+.canal-envio > .canal-envio-acoes {
+  margin-top: auto;
+  padding-top: 16px;
 }
 
 /* Administração > Visão geral: envio de mensagens aos responsáveis. */
@@ -5819,7 +6067,7 @@ button.card-resumo .card-resumo-rotulo {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 12px;
+  gap: 8px 12px;
   margin-bottom: 4px;
 }
 .envio-canal-topo h3 {
@@ -5831,7 +6079,7 @@ button.card-resumo .card-resumo-rotulo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 16px;
-  margin: 14px 0 0;
+  margin: 16px 0 0;
 }
 .envio-numeros dt {
   font-size: 13px;
@@ -5846,7 +6094,7 @@ button.card-resumo .card-resumo-rotulo {
 }
 .envio-canal .erro-envio {
   max-width: none;
-  margin-top: 14px;
+  margin-top: 16px;
   padding-top: 12px;
   border-top: 1px solid var(--cor-borda);
 }
@@ -5860,8 +6108,8 @@ button.card-resumo .card-resumo-rotulo {
 .envio-aviso {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 12px 12px;
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-controle);
   background: var(--cor-superficie-2);
@@ -5955,7 +6203,7 @@ button.card-resumo .card-resumo-rotulo {
 .nav-publica-acoes {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 @media (max-width: 1080px) {
   .nav-publica-links {
@@ -6008,7 +6256,7 @@ button.card-resumo .card-resumo-rotulo {
   gap: clamp(32px, 5vw, 80px);
 }
 .inicio-sobretitulo {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -6024,7 +6272,7 @@ button.card-resumo .card-resumo-rotulo {
 }
 .inicio-lead {
   max-width: 62ch;
-  margin-top: 18px;
+  margin-top: 16px;
   font-size: clamp(16px, 1.3vw, 18px);
   line-height: 1.6;
   color: var(--cor-texto-2);
@@ -6072,7 +6320,7 @@ button.card-resumo .card-resumo-rotulo {
 .amostra-barra {
   position: relative;
   height: 10px;
-  margin-top: 14px;
+  margin-top: 16px;
   border-radius: 999px;
   background: var(--grafico-trilha);
   border: 1px solid var(--cor-borda);
@@ -6091,7 +6339,7 @@ button.card-resumo .card-resumo-rotulo {
   background: var(--cor-texto);
 }
 .amostra-legenda {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 13px;
   color: var(--cor-texto-suave);
 }
@@ -6103,7 +6351,7 @@ button.card-resumo .card-resumo-rotulo {
 .amostra-canal {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 13px;
   font-weight: 600;
   color: var(--cor-sucesso);
@@ -6134,7 +6382,7 @@ button.card-resumo .card-resumo-rotulo {
 }
 .inicio-secao-desc {
   max-width: 68ch;
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 16px;
   line-height: 1.6;
   color: var(--cor-texto-2);
@@ -6148,7 +6396,7 @@ button.card-resumo .card-resumo-rotulo {
   list-style: none;
 }
 .inicio-recurso {
-  padding: 22px;
+  padding: 24px;
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-painel);
   background: var(--cor-superficie);
@@ -6167,7 +6415,7 @@ button.card-resumo .card-resumo-rotulo {
   font-weight: 600;
 }
 .inicio-recurso p {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 15px;
   line-height: 1.55;
   color: var(--cor-texto-2);
@@ -6213,7 +6461,7 @@ button.card-resumo .card-resumo-rotulo {
 }
 .inicio-cuidados li {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   font-size: 15px;
   line-height: 1.55;
 }
@@ -6234,7 +6482,7 @@ button.card-resumo .card-resumo-rotulo {
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: clamp(22px, 3vw, 36px);
+  padding: clamp(24px, 3vw, 36px);
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-painel);
   background: var(--cor-superficie);
@@ -6273,8 +6521,8 @@ button.card-resumo .card-resumo-rotulo {
   }
   .inicio-passos li {
     flex-direction: row;
-    gap: 14px;
-    padding: 14px 0;
+    gap: 16px;
+    padding: 16px 0;
     border-top: 1px solid var(--cor-borda);
   }
   .inicio-passos li:first-child {
@@ -6399,7 +6647,7 @@ button.card-resumo .card-resumo-rotulo {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding-block: 10px;
+  padding-block: 12px;
 }
 .demo-selo {
   padding: 2px 8px;
@@ -6424,8 +6672,8 @@ button.card-resumo .card-resumo-rotulo {
 .demo-faixa .inicio-largura {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding-block: 10px;
+  gap: 8px;
+  padding-block: 12px;
 }
 .demo-faixa .icon {
   flex: none;
@@ -6461,9 +6709,9 @@ button.card-resumo .card-resumo-rotulo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
+  gap: 8px 16px;
   margin-bottom: 16px;
-  padding: 14px 18px;
+  padding: 16px 20px;
   border: 1px solid var(--cor-destaque-texto);
   border-radius: var(--raio-painel);
   background: var(--cor-destaque-leve);
@@ -6503,7 +6751,7 @@ button.card-resumo .card-resumo-rotulo {
   gap: 12px;
   width: 100%;
   min-height: 56px;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-controle);
   background: var(--cor-superficie);
@@ -6535,7 +6783,7 @@ button.card-resumo .card-resumo-rotulo {
 .demo-mensagem {
   display: grid;
   gap: 8px;
-  padding: 14px 16px;
+  padding: 16px 16px;
   border: 1px solid var(--cor-sucesso-borda);
   border-radius: var(--raio-painel);
   background: var(--cor-sucesso-fundo);
@@ -6545,7 +6793,7 @@ button.card-resumo .card-resumo-rotulo {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 10px;
+  gap: 8px 8px;
 }
 .demo-mensagem p {
   font-size: 15px;
@@ -6576,7 +6824,7 @@ button.card-resumo .card-resumo-rotulo {
 }
 .demo-antes-depois {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 16px;
 }
 .demo-antes-depois > div {
@@ -6593,7 +6841,7 @@ button.card-resumo .card-resumo-rotulo {
 .demo-alerta-novo {
   display: flex;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 12px 12px;
   border: 1px solid var(--cor-aviso-borda);
   border-radius: var(--raio-controle);
   background: var(--cor-aviso-fundo);
@@ -6614,14 +6862,14 @@ button.card-resumo .card-resumo-rotulo {
   border: 0;
 }
 .demo-tipo legend {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
 }
 .modal-field.demo-tipo label.checkbox-field {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 36px;
   margin-bottom: 0;
   font-size: 15px;
@@ -6651,7 +6899,7 @@ button.card-resumo .card-resumo-rotulo {
   align-items: center;
   justify-content: flex-end;
   gap: 8px 12px;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 /* ---------- Plano da escola ---------- */
@@ -6659,7 +6907,7 @@ button.card-resumo .card-resumo-rotulo {
 .aviso-plano {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
   padding: 12px 16px;
   border-radius: var(--raio-painel);
   border: 1px solid var(--cor-info-borda);
@@ -6754,7 +7002,7 @@ button.card-resumo .card-resumo-rotulo {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  margin-top: 3px;
+  margin-top: 4px;
   color: var(--cor-sucesso);
 }
 .plano-cartao-acoes {
@@ -6769,66 +7017,101 @@ button.card-resumo .card-resumo-rotulo {
   }
 }
 
-/* Tela de bloqueio para quem não é da gestão. */
-.tela-bloqueio {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: var(--cor-fundo);
+/* Modal dos planos (components/PlanoDaEscola.tsx): a faixa da marca no
+   topo, o Pro em destaque, cartões da mesma altura com os botões na base.
+   Animações só de opacidade e posição, desligadas para quem pede menos. */
+.modal.modal--planos {
+  width: 880px;
 }
-.tela-bloqueio-cartao {
-  width: min(100%, 520px);
-  display: grid;
-  gap: 12px;
+.modal--planos::before {
+  content: "";
+  flex-shrink: 0;
+  height: 4px;
+  background: var(--gradiente-marca);
 }
-.tela-bloqueio-marca {
-  display: flex;
+.modal--planos .plano-cartoes {
+  align-items: stretch;
+}
+.planos-ciclos {
+  margin: 4px 0 16px;
+}
+.planos-resumo {
+  margin-bottom: 8px;
+}
+.planos-pagar {
   align-items: center;
-  gap: 8px;
-  font-weight: 600;
-  color: var(--cor-texto);
+  margin: 0 0 16px;
 }
-.tela-bloqueio-cartao h1 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 22px;
-  color: var(--cor-texto);
-}
-.tela-bloqueio-cartao h1 svg {
-  width: 22px;
-  height: 22px;
-  color: var(--cor-perigo);
-}
-.tela-bloqueio-principal {
-  font-size: 17px;
-  color: var(--cor-texto);
-}
-.tela-bloqueio-acoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.planos-cancelar {
   margin-top: 4px;
 }
-.tela-bloqueio-links a {
+.plano-cartao--destaque {
+  border-color: var(--cor-destaque);
+  box-shadow: 0 0 0 1px var(--cor-destaque);
+  background: linear-gradient(var(--cor-destaque-leve), var(--cor-superficie) 160px);
+}
+.plano-cartao-selos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.badge.plano-selo {
+  background: var(--cor-destaque);
+  color: #fff;
+}
+.plano-recursos svg {
+  box-sizing: content-box;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--cor-sucesso-fundo);
+}
+.plano-cartao--destaque .plano-recursos svg {
   color: var(--cor-destaque-texto);
-  text-decoration: underline;
+  background: var(--cor-destaque-fundo);
 }
-
-/* Envio automático › Avançado (canal próprio da escola), recolhido. */
-.envio-avancado > summary {
-  cursor: pointer;
+.plano-preco-bloco {
+  animation: planoPrecoEntra 0.2s ease;
+}
+.plano-preco-cheio {
+  margin-right: 6px;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--cor-texto-suave);
+}
+.plano-economia {
+  margin-top: 2px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--cor-texto);
-  margin-bottom: 4px;
+  color: var(--cor-sucesso);
 }
-.envio-avancado[open] > summary {
-  margin-bottom: 12px;
+@keyframes planoPrecoEntra {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.icone-girando {
+  display: inline-flex;
+  animation: girar 0.8s linear infinite;
+}
+.btn-link--perigo {
+  color: var(--cor-perigo);
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal,
+  .plano-preco-bloco,
+  .icone-girando {
+    animation: none;
+  }
 }
 
 /* Assistente (IA do plano Pro): a conversa e a caixa da pergunta. A
-   resposta é texto simples: as quebras de linha aparecem como vieram. */
+   resposta vem em parágrafos e listas (RespostaFormatada). */
 .assistente-conversa {
   list-style: none;
   display: flex;
@@ -6840,7 +7123,7 @@ button.card-resumo .card-resumo-rotulo {
 .assistente-item {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 .assistente-item .error-block {
   margin-bottom: 0;
@@ -6848,7 +7131,7 @@ button.card-resumo .card-resumo-rotulo {
 .assistente-pergunta {
   align-self: flex-end;
   max-width: min(85%, 64ch);
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-radius: var(--raio-painel);
   background: var(--cor-destaque-leve);
   border: 1px solid var(--cor-destaque-fundo);
@@ -6862,21 +7145,52 @@ button.card-resumo .card-resumo-rotulo {
   color: var(--cor-texto-suave);
 }
 .assistente-resposta {
-  padding: 14px 16px;
+  padding: 16px 16px;
   border-radius: var(--raio-painel);
   background: var(--cor-superficie);
   border: 1px solid var(--cor-borda);
 }
 .assistente-resposta-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   max-width: 75ch;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 15px;
   line-height: 1.55;
   color: var(--cor-texto);
+  text-wrap: pretty;
+}
+.assistente-resposta-texto :is(ul, ol) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 24px;
+}
+.assistente-resposta-texto ul {
+  list-style: disc;
+}
+.assistente-resposta-texto ol {
+  list-style: decimal;
+}
+.assistente-resposta-texto li::marker {
+  color: var(--cor-texto-suave);
+}
+.assistente-resposta-texto strong {
+  font-weight: 600;
+}
+/* Anel de foco justo nos selects de filtro (o padrão, afastado, parecia grosso demais). */
+.filter-select:focus-visible {
+  outline-offset: 0;
+}
+/* Pergunta: duas linhas, cresce com o texto até um limite. */
+.assistente-form textarea {
+  min-height: 0;
+  field-sizing: content;
+  max-height: 160px;
 }
 .assistente-aviso {
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 13px;
   color: var(--cor-texto-suave);
 }
@@ -6898,17 +7212,29 @@ button.card-resumo .card-resumo-rotulo {
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .assistente-sugestoes {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-top: 16px;
 }
 .assistente-sugestoes .filter-pill {
   min-height: 36px;
-  padding: 6px 12px;
+  padding: 8px 12px;
   font-size: 14px;
   text-align: left;
+}
+
+/* Documentos legais (Termos, Política, Acordo): texto corrido legível. */
+.documento-legal {
+  max-width: 760px;
+}
+.documento-legal h2 {
+  margin-top: 1.5rem;
+  font-size: 1.1rem;
+}
+.documento-legal p {
+  line-height: 1.6;
 }

@@ -8,7 +8,11 @@ import { Esqueleto } from "@/components/Esqueleto";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
 import { ModalEditarResponsavel, ModalResponsavel } from "@/components/ModalResponsavel";
-import { formatarCpf, formatarTelefone } from "@/lib/format";
+import { CpfResponsavel } from "@/components/CpfResponsavel";
+import { Modal } from "@/components/Modal";
+import { DireitosDoTitular } from "@/components/DireitosDoTitular";
+import { useAuth } from "@/lib/auth";
+import { formatarTelefone, nomeDeExibicao } from "@/lib/format";
 import { ROTULOS_CANAL_RESPONSAVEL, type AlunoFiltro, type ResponsaveisDaEscola, type ResponsavelDaEscola } from "@/lib/types";
 import { MostrarMais, useListaParcial } from "@/components/MostrarMais";
 
@@ -30,6 +34,8 @@ export default function ResponsaveisPage() {
   const [adicionarPara, setAdicionarPara] = useState<{ id_aluno: number; nome_aluno: string; turma?: string | null } | null>(null);
   const [adicionarEscolhendo, setAdicionarEscolhendo] = useState(false);
   const [editando, setEditando] = useState<ResponsavelDaEscola | null>(null);
+  const [dadosPessoais, setDadosPessoais] = useState<ResponsavelDaEscola | null>(null);
+  const gestao = useAuth().coordenacao?.papel === "gestor";
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -91,16 +97,16 @@ export default function ResponsaveisPage() {
       )}
 
       <div className="panel">
-        <div className="filter-bar" style={{ marginBottom: 18 }}>
-          <div className="abas-mini" role="tablist">
-            <button type="button" role="tab" aria-selected={aba === "responsaveis"} className={aba === "responsaveis" ? "ativa" : ""} onClick={() => setAba("responsaveis")}>
-              Responsáveis ({dados?.responsaveis.length ?? 0})
-            </button>
-            <button type="button" role="tab" aria-selected={aba === "sem"} className={aba === "sem" ? "ativa" : ""} onClick={() => setAba("sem")}>
-              Alunos sem responsável ({semResponsavel.length})
-            </button>
-          </div>
-          {aba === "responsaveis" && (
+        <div className="abas-mini abas-do-painel" role="tablist">
+          <button type="button" role="tab" aria-selected={aba === "responsaveis"} className={aba === "responsaveis" ? "ativa" : ""} onClick={() => setAba("responsaveis")}>
+            Responsáveis ({dados?.responsaveis.length ?? 0})
+          </button>
+          <button type="button" role="tab" aria-selected={aba === "sem"} className={aba === "sem" ? "ativa" : ""} onClick={() => setAba("sem")}>
+            Alunos sem responsável ({semResponsavel.length})
+          </button>
+        </div>
+        {aba === "responsaveis" && (
+          <div className="filter-bar filter-bar--justa">
             <div className="filtro">
               <label htmlFor="responsaveis-busca" className="filtro-rotulo">
                 Buscar responsável
@@ -116,8 +122,8 @@ export default function ResponsaveisPage() {
                 />
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {erro && <div className="error-block">{erro}</div>}
         {carregando && !dados && <Esqueleto variante="lista" texto="Carregando responsáveis…" />}
@@ -147,7 +153,9 @@ export default function ResponsaveisPage() {
                         <tr key={r.id_responsavel}>
                           <td className="celula-titulo">
                             <b>{r.nome_responsavel}</b>
-                            <div className="panel-meta">CPF {formatarCpf(r.cpf_responsavel)}</div>
+                            <div className="panel-meta">
+                              <CpfResponsavel idResponsavel={r.id_responsavel} cpf={r.cpf_responsavel} nome={r.nome_responsavel} />
+                            </div>
                           </td>
                           <td data-label="Contato">
                             {formatarTelefone(r.telefone_responsavel)}
@@ -158,8 +166,8 @@ export default function ResponsaveisPage() {
                             <ul className="lista-responsaveis">
                               {r.alunos.map((a) => (
                                 <li key={a.id_aluno}>
-                                  <Link href={`/turmas/${a.id_aluno}`} className="link-forte">
-                                    {a.nome_aluno}
+                                  <Link href={`/turmas/${a.id_aluno}`} className="link-aluno">
+                                    {nomeDeExibicao(a.nome_aluno)}
                                   </Link>
                                   <span>
                                     {a.nome_sala}
@@ -173,6 +181,11 @@ export default function ResponsaveisPage() {
                             <button type="button" className="btn btn-sm" onClick={() => setEditando(r)}>
                               Editar<span className="sr-only"> {r.nome_responsavel}</span>
                             </button>
+                            {gestao && (
+                              <button type="button" className="btn btn-sm" onClick={() => setDadosPessoais(r)}>
+                                Dados (LGPD)<span className="sr-only"> de {r.nome_responsavel}</span>
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -205,8 +218,8 @@ export default function ResponsaveisPage() {
                 {listaSemResponsavel.visiveis.map((a) => (
                   <tr key={a.id_aluno}>
                     <td className="celula-titulo">
-                      <Link href={`/turmas/${a.id_aluno}`} className="link-forte">
-                        {a.nome_aluno}
+                      <Link href={`/turmas/${a.id_aluno}`} className="link-aluno">
+                        {nomeDeExibicao(a.nome_aluno)}
                       </Link>
                     </td>
                     <td data-label="Turma">{a.nome_sala}</td>
@@ -217,7 +230,7 @@ export default function ResponsaveisPage() {
                         onClick={() => setAdicionarPara({ id_aluno: a.id_aluno, nome_aluno: a.nome_aluno, turma: a.nome_sala })}
                       >
                         <Icon name="plus" /> Adicionar responsável
-                        <span className="sr-only"> de {a.nome_aluno}</span>
+                        <span className="sr-only"> de {nomeDeExibicao(a.nome_aluno)}</span>
                       </button>
                     </td>
                   </tr>
@@ -244,6 +257,25 @@ export default function ResponsaveisPage() {
         }}
       />
 
+      <Modal titulo="Dados pessoais (LGPD)" aberto={!!dadosPessoais} onFechar={() => setDadosPessoais(null)}>
+        {dadosPessoais && (
+          <>
+            <p className="panel-meta">
+              {dadosPessoais.nome_responsavel}: exporte os dados para atender um pedido ou anonimize a pedido explícito. Cada ação fica
+              registrada.
+            </p>
+            <DireitosDoTitular
+              titular="responsavel"
+              id={dadosPessoais.id_responsavel}
+              nome={dadosPessoais.nome_responsavel}
+              aoAnonimizar={() => {
+                setDadosPessoais(null);
+                void carregar();
+              }}
+            />
+          </>
+        )}
+      </Modal>
       <ModalEditarResponsavel
         responsavel={responsavelEditado}
         idAluno={editando?.alunos.length === 1 ? editando.alunos[0].id_aluno : undefined}

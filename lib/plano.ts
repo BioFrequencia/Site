@@ -24,49 +24,88 @@ export const TELA_DO_PLANO = "/escola?aba=plano";
 /** O texto da tela de bloqueio para quem não é da gestão. */
 export const TEXTO_BLOQUEIO_EQUIPE = "A assinatura da escola está pendente. Peça à gestão para regularizar.";
 
-/** O que cada plano inclui, se a API ainda não manda os textos (planos[].textos). */
-export const RECURSOS_DOS_PLANOS: Record<PlanoEscola, string[]> = {
-  basico: [
-    "Sistema completo pelo site e pelo tablet",
-    "Avisos às famílias enviados pela equipe com um clique",
-    "Até 5 contas na equipe",
-  ],
-  pro: [
-    "Tudo do Básico",
-    "Envio automático de e-mail e WhatsApp às famílias: cada registro, alertas e resumo semanal ou mensal",
-    "Software desktop para Windows",
-    "Até 15 contas na equipe",
-    "Assistente com IA para relatórios",
-  ],
-};
-
-/** Preços se a API ainda não manda os do ciclo. */
-const PRECOS_PADRAO: Record<PlanoEscola, Record<CicloAssinatura, number>> = {
-  basico: { mensal: 300, anual: 3000 },
-  pro: { mensal: 450, anual: 4500 },
-};
-
 export const NOMES_DOS_CICLOS: Record<CicloAssinatura, string> = { mensal: "Mensal", anual: "Anual" };
 export const SUFIXOS_DOS_CICLOS: Record<CicloAssinatura, string> = { mensal: "/mês", anual: "/ano" };
 /** O nome da cobrança de cada ciclo ("a mensalidade", "a anuidade"). */
 export const COBRANCAS_DOS_CICLOS: Record<CicloAssinatura, string> = { mensal: "mensalidade", anual: "anuidade" };
 
-/** O preço do plano no ciclo, pela lista da API (com o padrão se faltar). */
-export function precoDoPlano(planos: OpcaoDePlano[], plano: PlanoEscola, ciclo: CicloAssinatura): number {
-  const opcao = planos.find((p) => p.plano === plano);
-  const preco = ciclo === "anual" ? opcao?.preco_anual : (opcao?.preco_mensal ?? opcao?.preco);
-  return preco ?? PRECOS_PADRAO[plano][ciclo];
+// Preços e textos só vêm da API (helpers/plano.php): a tela não guarda nenhum.
+
+function opcaoDe(planos: OpcaoDePlano[], plano: PlanoEscola): OpcaoDePlano | undefined {
+  return planos.find((p) => p.plano === plano);
 }
 
-/** Quanto o anual economiza em relação a 12 mensalidades (0 se não economiza). */
+/** O preço do plano no ciclo, pela lista da API; null se ela não mandou. */
+export function precoDoPlano(planos: OpcaoDePlano[], plano: PlanoEscola, ciclo: CicloAssinatura): number | null {
+  const opcao = opcaoDe(planos, plano);
+  return (ciclo === "anual" ? opcao?.preco_anual : (opcao?.preco_mensal ?? opcao?.preco)) ?? null;
+}
+
+/** O anual sem desconto (12 mensalidades), o preço que aparece riscado; null sem os preços. */
+export function precoCheioDoAnual(planos: OpcaoDePlano[], plano: PlanoEscola): number | null {
+  const opcao = opcaoDe(planos, plano);
+  if (typeof opcao?.preco_anual_cheio === "number") return opcao.preco_anual_cheio;
+  const mensal = precoDoPlano(planos, plano, "mensal");
+  return mensal === null ? null : mensal * 12;
+}
+
+/** Quanto o anual economiza em relação a 12 mensalidades (0 se não economiza ou sem os preços). */
 export function economiaDoAnual(planos: OpcaoDePlano[], plano: PlanoEscola): number {
-  return Math.max(0, precoDoPlano(planos, plano, "mensal") * 12 - precoDoPlano(planos, plano, "anual"));
+  const opcao = opcaoDe(planos, plano);
+  if (typeof opcao?.economia_anual === "number") return opcao.economia_anual;
+  const cheio = precoCheioDoAnual(planos, plano);
+  const anual = precoDoPlano(planos, plano, "anual");
+  return cheio === null || anual === null ? 0 : Math.max(0, cheio - anual);
 }
 
-/** Os textos do plano, pela lista da API (com o padrão se faltar). */
+/** O anual dividido por 12 ("equivale a R$ 250/mês"); null sem o preço. */
+export function anualPorMes(planos: OpcaoDePlano[], plano: PlanoEscola): number | null {
+  const opcao = opcaoDe(planos, plano);
+  if (typeof opcao?.preco_anual_por_mes === "number") return opcao.preco_anual_por_mes;
+  const anual = precoDoPlano(planos, plano, "anual");
+  return anual === null ? null : Math.round((anual / 12) * 100) / 100;
+}
+
+/** Os textos do plano, pela lista da API. */
 export function textosDoPlano(planos: OpcaoDePlano[], plano: PlanoEscola): string[] {
-  const textos = planos.find((p) => p.plano === plano)?.textos;
-  return textos && textos.length > 0 ? textos : RECURSOS_DOS_PLANOS[plano];
+  return opcaoDe(planos, plano)?.textos ?? [];
+}
+
+/** 3000 -> "R$ 3.000"; 250.5 -> "R$ 250,50": sem centavos quando é redondo. */
+export function formatarPrecoCurto(valor: number): string {
+  const texto = formatarPreco(valor);
+  return texto.endsWith(",00") ? texto.slice(0, -3) : texto;
+}
+
+/**
+ * O que o cartão do plano oferece à gestão, no ciclo escolhido no modal:
+ * assinar (sem assinatura viva, inclusive na cortesia), trocar de plano,
+ * trocar de ciclo (a API troca um de cada vez), desfazer uma troca pedida,
+ * ou nada (é o plano e o ciclo atuais, ou quem vê não é da gestão).
+ */
+export type AcaoDoPlano = "assinar" | "trocar_plano" | "trocar_ciclo" | "desfazer_troca" | "atual" | "um_de_cada_vez" | null;
+
+export function acaoDoPlano(
+  s: Pick<SituacaoDoPlano, "cobranca_ativa" | "pode_gerenciar" | "situacao" | "plano" | "plano_pendente" | "ciclo">,
+  plano: PlanoEscola,
+  ciclo: CicloAssinatura,
+  viva: boolean = temAssinaturaViva(s.situacao)
+): AcaoDoPlano {
+  if (!s.pode_gerenciar || !s.cobranca_ativa) return null;
+  if (!viva) return "assinar";
+  const cicloAtual = s.ciclo ?? "mensal";
+  const destino = s.plano_pendente ?? s.plano;
+  if (ciclo !== cicloAtual) return plano === destino ? "trocar_ciclo" : "um_de_cada_vez";
+  if (s.plano_pendente !== null && plano === s.plano) return "desfazer_troca";
+  return plano === destino ? "atual" : "trocar_plano";
+}
+
+/** "Em uso hoje": com a escola bloqueada, nenhum plano está em uso. */
+export function textoEmUsoHoje(s: Pick<SituacaoDoPlano, "acesso" | "plano_efetivo" | "recursos">): string {
+  if (s.acesso === "bloqueado") return "Nenhum plano ativo";
+  return `${NOMES_DOS_PLANOS[s.plano_efetivo]} · ${
+    s.recursos.envio_automatico ? "avisos às famílias saem sozinhos" : "avisos às famílias pela escola, com um clique"
+  }`;
 }
 
 export const NOMES_DOS_PLANOS: Record<PlanoEscola, string> = { basico: "Básico", pro: "Pro" };
@@ -107,30 +146,28 @@ export function escolaBloqueada(plano: Pick<PlanoDaConta, "acesso"> | null | und
 }
 
 /** Telas que continuam abertas para a escola bloqueada (os endpoints delas seguem liberados na API). */
-const TELAS_ABERTAS_PARA_TODOS = ["/conta", "/suporte", "/como-funciona"];
-const TELAS_ABERTAS_PARA_GESTAO = [...TELAS_ABERTAS_PARA_TODOS, "/escola"];
+const TELAS_ABERTAS = ["/conta", "/suporte", "/como-funciona"];
 
 function dentroDe(caminho: string, telas: string[]): boolean {
   return telas.some((tela) => caminho === tela || caminho.startsWith(tela + "/"));
 }
 
-export type DestinoDoAcesso = "livre" | "plano" | "bloqueado";
+export type DestinoDoAcesso = "livre" | "bloqueado";
 
 /**
- * O que fazer com quem abre uma tela do painel: seguir ("livre"), ir para
- * a tela do plano (a gestão da escola bloqueada: é ela quem paga) ou ver a
- * tela de bloqueio (o resto da equipe). A equipe do sistema nunca é
- * bloqueada; sem o plano (API antiga ou falha ao ler), segue - a API
- * bloqueia do mesmo jeito.
+ * O que fazer com quem abre uma tela do painel: seguir ("livre") ou ver o
+ * modal dos planos que não fecha ("bloqueado": a gestão assina ou paga
+ * por ele; o resto da equipe só vê). Minha conta, Suporte e Como funciona
+ * seguem abertos. A equipe do sistema nunca é bloqueada; sem o plano (API
+ * antiga ou falha ao ler), segue - a API bloqueia do mesmo jeito.
  */
 export function destinoDoAcesso(
-  plano: Pick<PlanoDaConta, "acesso" | "pode_gerenciar"> | null | undefined,
+  plano: Pick<PlanoDaConta, "acesso"> | null | undefined,
   conta: { administrador?: boolean } | null | undefined,
   caminho: string
 ): DestinoDoAcesso {
   if (conta?.administrador || !escolaBloqueada(plano)) return "livre";
-  if (plano?.pode_gerenciar) return dentroDe(caminho, TELAS_ABERTAS_PARA_GESTAO) ? "livre" : "plano";
-  return dentroDe(caminho, TELAS_ABERTAS_PARA_TODOS) ? "livre" : "bloqueado";
+  return dentroDe(caminho, TELAS_ABERTAS) ? "livre" : "bloqueado";
 }
 
 /** A resposta é o 403 da escola bloqueada? */
@@ -139,7 +176,7 @@ export function ehAssinaturaNecessaria(resposta: { status?: number; dados?: unkn
   return resposta?.status === 403 && dados?.codigo === "assinatura_necessaria";
 }
 
-/** A resposta é o 403 de um recurso só do Pro (ex.: o teste do canal próprio)? */
+/** A resposta é o 403 de um recurso só do Pro (ex.: o software desktop)? */
 export function ehRecursoDoPro(resposta: { status?: number; dados?: unknown } | null | undefined): boolean {
   const dados = resposta?.dados as { codigo?: unknown } | null | undefined;
   return resposta?.status === 403 && dados?.codigo === "recurso_do_plano_pro";

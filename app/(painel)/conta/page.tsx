@@ -13,18 +13,20 @@ import { Interruptor } from "@/components/Interruptor";
 import { CampoSenha } from "@/components/CampoSenha";
 import { RequisitosSenha } from "@/components/RequisitosSenha";
 import { formatarDataHora, iniciais } from "@/lib/format";
+import { MeusAceitesPainel } from "@/components/MeusAceites";
 import { mensagemSenhaFraca, SENHA_MAXIMA } from "@/lib/senha";
 import { tocarSom, type TipoSom } from "@/lib/sons";
 import type { EscolhaTema, Preferencias } from "@/lib/preferencias";
 import { CARGOS_NA_ESCOLA, ROTULOS_CARGO, type CargoNaEscola, type PerfilConta, type SessaoConectada } from "@/lib/types";
 
-type Aba = "perfil" | "senha" | "preferencias" | "dispositivos";
+type Aba = "perfil" | "senha" | "preferencias" | "dispositivos" | "aceites";
 
 const ABAS: { id: Aba; rotulo: string; icone: string }[] = [
   { id: "perfil", rotulo: "Perfil", icone: "user" },
   { id: "senha", rotulo: "Senha", icone: "lock" },
   { id: "preferencias", rotulo: "Preferências", icone: "sliders" },
   { id: "dispositivos", rotulo: "Dispositivos conectados", icone: "desktop" },
+  { id: "aceites", rotulo: "Meus aceites", icone: "shield" },
 ];
 
 /**
@@ -73,6 +75,7 @@ export default function ContaPage() {
         {aba === "senha" && <AbaSenha />}
         {aba === "preferencias" && <AbaPreferencias />}
         {aba === "dispositivos" && <AbaDispositivos />}
+        {aba === "aceites" && <AbaAceites />}
       </div>
     </>
   );
@@ -588,4 +591,8 @@ function AbaDispositivos() {
       </ul>
     </div>
   );
+}
+
+function AbaAceites() {
+  return <MeusAceitesPainel />;
 }

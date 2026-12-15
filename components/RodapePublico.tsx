@@ -27,6 +27,12 @@ export function RodapePublico() {
             <li>
               <Link href="/login">Entrar</Link>
             </li>
+            <li>
+              <Link href="/termos-de-uso">Termos de Uso</Link>
+            </li>
+            <li>
+              <Link href="/politica-de-privacidade">Privacidade</Link>
+            </li>
           </ul>
         </nav>
       </div>

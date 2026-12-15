@@ -10,7 +10,12 @@ import {
   situacaoDepoisDaFalha,
   telaDoAssistente,
   textoDasRestantes,
-  textoSimples,
+  blocosDaResposta,
+  avisoDePrivacidade,
+  contextoDaPergunta,
+  conversaGuardada,
+  itemDaConversaGuardada,
+  AVISO_DA_RESPOSTA,
 } from "./assistente.ts";
 import type { SituacaoDoAssistente } from "./types.ts";
 
@@ -122,11 +127,58 @@ test("falhas só da pergunta (provedor, campo, turma, rede) ficam na conversa", 
   assert.equal(situacaoDepoisDaFalha(atual, { status: 403, mensagem: "x", dados: { codigo: "assinatura_necessaria" } }), null);
 });
 
-test("a resposta vira texto simples, sem marcas de formatação", () => {
-  const bruto = "## Resumo\r\n\r\n**Turma 7A** teve `12` entradas atrasadas.\n* Aluno João: 5\n- Aluna Maria: 4  \n\n\n\n1. Conversar com as famílias.";
-  assert.equal(
-    textoSimples(bruto),
-    "Resumo\n\nTurma 7A teve 12 entradas atrasadas.\n• Aluno João: 5\n• Aluna Maria: 4\n\n1. Conversar com as famílias."
-  );
-  assert.equal(textoSimples("  As saídas caíram -3% no período.  "), "As saídas caíram -3% no período.");
+test("a resposta vira parágrafos e listas, com negrito e sem as outras marcas", () => {
+  const bruto = "## Resumo\r\n\r\n**Turma 7A** teve `12` entradas atrasadas.\n* Aluno João: 5\n- Aluna Maria: 4  \n\n\n\n1. Conversar com as famílias.\n2) Rever o horário.";
+  assert.deepEqual(blocosDaResposta(bruto), [
+    { tipo: "paragrafo", linhas: [[{ texto: "Resumo", negrito: false }]] },
+    {
+      tipo: "paragrafo",
+      linhas: [[{ texto: "Turma 7A", negrito: true }, { texto: " teve 12 entradas atrasadas.", negrito: false }]],
+    },
+    { tipo: "lista", ordenada: false, itens: [[{ texto: "Aluno João: 5", negrito: false }], [{ texto: "Aluna Maria: 4", negrito: false }]] },
+    { tipo: "lista", ordenada: true, itens: [[{ texto: "Conversar com as famílias.", negrito: false }], [{ texto: "Rever o horário.", negrito: false }]] },
+  ]);
+  assert.deepEqual(blocosDaResposta("Linha um\nLinha dois\n• antigo"), [
+    { tipo: "paragrafo", linhas: [[{ texto: "Linha um", negrito: false }], [{ texto: "Linha dois", negrito: false }]] },
+    { tipo: "lista", ordenada: false, itens: [[{ texto: "antigo", negrito: false }]] },
+  ]);
+  assert.deepEqual(blocosDaResposta("  As saídas caíram -3% no período.  "), [
+    { tipo: "paragrafo", linhas: [[{ texto: "As saídas caíram -3% no período.", negrito: false }]] },
+  ]);
+  assert.deepEqual(blocosDaResposta("   \n"), []);
+});
+
+test("conversa guardada: só quando a API diz que guarda (API antiga ou sem chave: não)", () => {
+  assert.equal(conversaGuardada({ conversa_guardada: true }), true);
+  assert.equal(conversaGuardada({ conversa_guardada: false }), false);
+  assert.equal(conversaGuardada({}), false);
+});
+
+test("aviso de privacidade: 30 dias, só para você nesta escola, nomes não vão à IA e o Limpar apaga agora", () => {
+  const guardada = avisoDePrivacidade({ conversa_guardada: true, dias_da_conversa: 30 });
+  assert.match(guardada, /guardadas por 30 dias, visíveis só para você nesta escola/);
+  assert.match(guardada, /nomes dos alunos não são enviados ao serviço de IA/);
+  assert.match(guardada, /Limpar a conversa” apaga tudo agora/);
+  assert.match(avisoDePrivacidade({ conversa_guardada: false }), /não ficam guardadas/);
+});
+
+test("item guardado vira item da conversa, com o período, a turma e o aviso da IA", () => {
+  const item = itemDaConversaGuardada({
+    id: 9,
+    pergunta: "Como está a turma?",
+    resposta: "Tudo certo.",
+    periodo: { inicio: "2026-11-13", fim: "2026-12-12" },
+    id_turma: 3,
+    turma: "7º A",
+    criado_em: "2026-12-12 10:00:00",
+    expira_em: "2027-01-11 10:00:00",
+  });
+  assert.deepEqual(item, {
+    id: 9,
+    pergunta: "Como está a turma?",
+    contexto: "de 13/11/2026 a 12/12/2026 · 7º A",
+    resposta: "Tudo certo.",
+    aviso: AVISO_DA_RESPOSTA,
+  });
+  assert.equal(contextoDaPergunta({ inicio: "2026-12-12", fim: "2026-12-12" }, null), "em 12/12/2026 · Todas as turmas");
 });

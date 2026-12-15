@@ -7,7 +7,7 @@ import { Topbar } from "@/components/Topbar";
 import { Esqueleto } from "@/components/Esqueleto";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
-import { classeBadgePrioridade, formatarData, formatarPercentual, rotuloPrioridade, rotuloTipoAlerta } from "@/lib/format";
+import { classeBadgePrioridade, formatarData, formatarPercentual, rotuloPrioridade, rotuloTipoAlerta, nomeDeExibicao } from "@/lib/format";
 import type { Alerta, Sala } from "@/lib/types";
 import { MostrarMais, useListaParcial } from "@/components/MostrarMais";
 
@@ -53,7 +53,7 @@ export default function AlertasPage() {
   async function encerrar(alerta: Alerta) {
     if (
       !confirm(
-        `Encerrar os alertas de ${alerta.nome_aluno}? Eles saem desta lista e só voltam se houver uma nova entrada atrasada ou saída antecipada.`,
+        `Encerrar os alertas de ${nomeDeExibicao(alerta.nome_aluno)}? Eles saem desta lista e só voltam se houver uma nova entrada atrasada ou saída antecipada.`,
       )
     )
       return;
@@ -64,7 +64,7 @@ export default function AlertasPage() {
       mostrarToast(resposta.mensagem, true);
       return;
     }
-    mostrarToast(`Alertas de ${alerta.nome_aluno} encerrados até o próximo registro.`);
+    mostrarToast(`Alertas de ${nomeDeExibicao(alerta.nome_aluno)} encerrados até o próximo registro.`);
     setAlertas((atual) => atual.filter((a) => a.id_aluno !== alerta.id_aluno));
   }
 
@@ -191,7 +191,7 @@ export default function AlertasPage() {
                     <tr key={alerta.id_alerta}>
                       <td className="celula-titulo">
                         <Link href={`/turmas/${alerta.id_aluno}`} className="link-aluno">
-                          {alerta.nome_aluno}
+                          {nomeDeExibicao(alerta.nome_aluno)}
                         </Link>
                         <div className="student-turma">{alerta.turma ?? "Sem turma"}</div>
                       </td>
@@ -217,7 +217,7 @@ export default function AlertasPage() {
                       </td>
                       <td className="acoes celula-acoes">
                         <div className="acoes-grupo">
-                          <Link href={`/turmas/${alerta.id_aluno}`} className="btn btn-sm" aria-label={`Ver o aluno ${alerta.nome_aluno}`}>
+                          <Link href={`/turmas/${alerta.id_aluno}`} className="btn btn-sm" aria-label={`Ver o aluno ${nomeDeExibicao(alerta.nome_aluno)}`}>
                             Ver aluno
                           </Link>
                           <button
@@ -225,7 +225,7 @@ export default function AlertasPage() {
                             className="btn btn-sm"
                             onClick={() => encerrar(alerta)}
                             disabled={encerrando === alerta.id_aluno}
-                            aria-label={`Encerrar os alertas de ${alerta.nome_aluno}`}
+                            aria-label={`Encerrar os alertas de ${nomeDeExibicao(alerta.nome_aluno)}`}
                           >
                             {encerrando === alerta.id_aluno ? "Encerrando…" : "Encerrar"}
                           </button>

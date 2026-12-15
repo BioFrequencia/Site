@@ -7,6 +7,7 @@ import { gruposDoMenu } from "./Sidebar";
 import { Api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ehEquipeDoSistema } from "@/lib/equipe";
+import { nomeDeExibicao } from "@/lib/format";
 
 /** Evento que o botão "Buscar" do topo dispara para abrir a busca. */
 export const EVENTO_ABRIR_BUSCA = "biofrequencia:abrir-busca";
@@ -118,7 +119,7 @@ export function BuscaRapida() {
       setAlunos(
         (resposta.dados?.alunos ?? []).map((aluno) => ({
           id: `aluno-${aluno.id_aluno}`,
-          titulo: aluno.nome_aluno,
+          titulo: nomeDeExibicao(aluno.nome_aluno),
           detalhe: aluno.turma ?? "Sem turma",
           icone: "student",
           href: `/turmas/${aluno.id_aluno}`,

@@ -1,83 +1,54 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { credencialMascarada, remetenteLegivel, resumoCanaisDasEscolas, situacaoDoCanal, situacaoDoCanalNoPlano } from "./envio.ts";
-import type { CanalEnvio } from "./types.ts";
+import { registroDoEnvio, remetenteLegivel, situacaoDoEnvio, situacoesDoEnvio } from "./envio.ts";
+import { formatarDataHora } from "./format.ts";
 
-const canal = (mudancas: Partial<CanalEnvio> = {}): CanalEnvio => ({
-  provedor: "brevo",
-  remetente: "secretaria@escola.test",
-  nome_remetente: "E.E. Teste",
-  id_numero: null,
-  modelo: null,
-  idioma_modelo: null,
-  credencial_final: "1234",
-  verificado_em: null,
-  ultimo_teste_em: null,
-  ultimo_erro: null,
-  atualizado_em: "2026-11-20 10:00:00",
-  atualizado_por: "Ana",
-  ...mudancas,
+test("situação: canal não configurado diz com honestidade que ainda não está disponível", () => {
+  const email = situacaoDoEnvio("email", false, true);
+  assert.equal(email.texto, "Ainda não disponível");
+  assert.equal(email.classe, "badge badge--pendente");
+  assert.match(email.detalhe, /ainda não está disponível/);
+  assert.equal(situacaoDoEnvio("whatsapp", false, false).texto, "Ainda não disponível");
 });
 
-test("situação: sem canal próprio, diz por onde os avisos saem", () => {
-  assert.equal(situacaoDoCanal("email", null, true).texto, "Usando o do sistema");
-  assert.match(situacaoDoCanal("email", null, true).detalhe, /remetente do BioFrequência/);
-  assert.equal(situacaoDoCanal("whatsapp", null, false).texto, "Sem envio automático");
-  assert.match(situacaoDoCanal("whatsapp", null, false).detalhe, /link pronto/);
+test("situação: Pro sai sozinho; Básico espera o Enviar", () => {
+  const pro = situacaoDoEnvio("whatsapp", true, true);
+  assert.equal(pro.texto, "Automático");
+  assert.match(pro.detalhe, /pelo WhatsApp do BioFrequência/);
+  const basico = situacaoDoEnvio("email", true, false);
+  assert.equal(basico.texto, "Manual");
+  assert.match(basico.detalhe, /clica em Enviar/);
 });
 
-test("situação: o erro vale mais que a conferência antiga", () => {
-  const comErro = situacaoDoCanal("email", canal({ verificado_em: "2026-11-01 08:00:00", ultimo_erro: "chave inválida" }), true);
-  assert.equal(comErro.classe, "badge badge--erro");
-  assert.equal(comErro.detalhe, "Último erro: chave inválida");
+test("topo e cards: cada canal com a própria situação, sem contradição", () => {
+  const linhas = situacoesDoEnvio({ canais: { email: true, whatsapp: false }, envio_automatico: true });
+  assert.deepEqual(
+    linhas.map((l) => [l.tipo, l.situacao.texto]),
+    [
+      ["email", "Automático"],
+      ["whatsapp", "Ainda não disponível"],
+    ]
+  );
+  assert.deepEqual(linhas[1].situacao, situacaoDoEnvio("whatsapp", false, true));
 });
 
-test("situação: conferido ou ainda não conferido", () => {
-  const conferido = situacaoDoCanal("whatsapp", canal({ provedor: "meta", verificado_em: "2026-11-20T13:00:00Z" }), false);
-  assert.equal(conferido.texto, "Conferido");
-  assert.match(conferido.detalhe, /^Conferido em /);
-  const naoConferido = situacaoDoCanal("email", canal(), false);
-  assert.equal(naoConferido.texto, "Não conferido");
-  assert.equal(naoConferido.classe, "badge badge--atencao");
-  assert.match(naoConferido.detalhe, /Enviar teste/);
-});
-
-test("situação: conferência inconclusiva (texto em ultimo_erro, sem verificado_em) é não conferido", () => {
-  const inconclusivo = situacaoDoCanal("email", canal({ ultimo_erro: "o provedor não respondeu a tempo" }), true);
-  assert.equal(inconclusivo.classe, "badge badge--atencao");
-  assert.equal(inconclusivo.texto, "Não conferido");
-  assert.equal(inconclusivo.detalhe, "Ainda não conferido: o provedor não respondeu a tempo");
-});
-
-test("credencial: o final da chave aparece com os pontos, uma vez só", () => {
-  assert.equal(credencialMascarada("1234"), "••••1234");
-  assert.equal(credencialMascarada("••••1234"), "••••1234");
-  assert.equal(credencialMascarada(null), null);
-  assert.equal(credencialMascarada(""), null);
-});
-
-test("remetente: e-mail como está, número sem o 55 e o WhatsApp do sistema", () => {
-  assert.equal(remetenteLegivel("secretaria@escola.test"), "secretaria@escola.test");
-  assert.equal(remetenteLegivel("5511999991111"), "(11) 99999-1111");
-  assert.equal(remetenteLegivel("551133334444"), "(11) 3333-4444");
+test("remetente: WhatsApp do sistema, e-mail e número antigo da escola", () => {
   assert.equal(remetenteLegivel("sistema"), "WhatsApp do BioFrequência");
+  assert.equal(remetenteLegivel("avisos@biofrequencia.test"), "avisos@biofrequencia.test");
+  assert.equal(remetenteLegivel("5511999991111"), "(11) 99999-1111");
 });
 
-test("diagnóstico: quantas escolas têm canal próprio", () => {
-  assert.equal(resumoCanaisDasEscolas({ escolas: 0, verificadas: 0, com_erro: 0 }), "Nenhuma escola com canal próprio: todas usam o do sistema.");
-  assert.equal(resumoCanaisDasEscolas({ escolas: 1, verificadas: 1, com_erro: 0 }), "1 escola com canal próprio (1 conferido).");
-  assert.equal(resumoCanaisDasEscolas({ escolas: 3, verificadas: 2, com_erro: 1 }), "3 escolas com canal próprio (2 conferidos, 1 com erro).");
-});
-
-test("plano sem envio automático: o canal da escola fica só guardado para o Pro", () => {
-  const semCanal = situacaoDoCanalNoPlano("email", null, true, false);
-  assert.equal(semCanal.texto, "Não configurado");
-  assert.doesNotMatch(semCanal.detalhe, /remetente do BioFrequência/);
-  const guardado = situacaoDoCanalNoPlano("whatsapp", canal({ verificado_em: "2026-11-01 08:00:00" }), true, false);
-  assert.equal(guardado.texto, "Guardado para o Pro");
-  assert.match(guardado.detalhe, /Notificações/);
-});
-
-test("plano com envio automático: o selo de sempre", () => {
-  assert.deepEqual(situacaoDoCanalNoPlano("email", null, true, true), situacaoDoCanal("email", null, true));
+test("quem enviou: o Enviar do aviso, a mensagem da equipe e o aviso automático", () => {
+  const base = { envio_manual_por: null, envio_manual_em: null, enviado_por: null, criado_em: "2026-12-14T13:00:00Z" };
+  assert.equal(
+    registroDoEnvio({ ...base, status_notificacao: "enviada", envio_manual_por: "Ana", envio_manual_em: "2026-12-14T13:30:00Z" }),
+    `Enviado por Ana em ${formatarDataHora("2026-12-14T13:30:00Z")}`
+  );
+  assert.match(
+    registroDoEnvio({ ...base, status_notificacao: "erro", envio_manual_por: "Ana", envio_manual_em: "2026-12-14T13:30:00Z" }) ?? "",
+    /^Envio tentado por Ana em /
+  );
+  assert.equal(registroDoEnvio({ ...base, status_notificacao: "enviada", enviado_por: "Bia" }), `Enviado por Bia em ${formatarDataHora(base.criado_em)}`);
+  assert.equal(registroDoEnvio({ ...base, status_notificacao: "pendente", enviado_por: "Bia" }), null);
+  assert.equal(registroDoEnvio({ ...base, status_notificacao: "enviada" }), null);
 });

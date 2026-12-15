@@ -149,7 +149,7 @@ export default function LoginPage() {
           {erro && <p className="field-error show">{erro}</p>}
           {semConfirmacao && <ReenviarLink email={email.trim()} senha={senha} />}
           {demorando && (
-            <p className="panel-meta" style={{ marginTop: 6 }}>
+            <p className="panel-meta" style={{ marginTop: 8 }}>
               Conectando ao servidor… no primeiro acesso do dia isso pode levar até um minuto.
             </p>
           )}
@@ -164,6 +164,9 @@ export default function LoginPage() {
           <p className="auth-switch" style={{ marginTop: 4 }}>
             <Link href="/downloads">Baixar o app do aluno</Link>
           </p>
+          <p className="auth-switch" style={{ marginTop: 4 }}>
+            <Link href="/termos-de-uso">Termos de Uso</Link> · <Link href="/politica-de-privacidade">Política de Privacidade</Link>
+          </p>
 
           {/* Endereço da API editável só em desenvolvimento local; no site
               publicado ele vem do deploy e não pode ficar "preso" num valor
@@ -173,14 +176,14 @@ export default function LoginPage() {
               <button
                 type="button"
                 className="btn-text"
-                style={{ marginTop: 14, fontSize: 12, display: "inline-flex", alignItems: "center", gap: 4 }}
+                style={{ marginTop: 16, fontSize: 12, display: "inline-flex", alignItems: "center", gap: 4 }}
                 onClick={() => setMostrarConfig((v) => !v)}
               >
                 <Icon name="chevronDown" />
                 {mostrarConfig ? "Ocultar" : "Endereço da API (desenvolvimento)"}
               </button>
               {mostrarConfig && (
-                <div className="modal-field" style={{ marginTop: 10 }}>
+                <div className="modal-field" style={{ marginTop: 8 }}>
                   <label htmlFor="apiUrl">URL base da BioFrequenciaApi</label>
                   <input
                     id="apiUrl"

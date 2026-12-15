@@ -11,7 +11,7 @@ import { Modal } from "@/components/Modal";
 import { Icon } from "@/components/Icon";
 import { MostrarMais, useListaParcial } from "@/components/MostrarMais";
 import { useToast } from "@/components/Toast";
-import { classeBadgeStatus, formatarPercentual, plural } from "@/lib/format";
+import { classeBadgeStatus, formatarPercentual, plural, nomeDeExibicao } from "@/lib/format";
 import { barraPontualidade } from "@/lib/graficos";
 import { GENEROS_ALUNO, PERIODOS_COM_HORARIO, STATUS_ALUNO, type AlunoFiltro, type Dashboard, type Sala } from "@/lib/types";
 
@@ -159,6 +159,10 @@ export default function TurmasPage() {
           <div className="panel-head">
             <h2>Turmas</h2>
             <span className="panel-meta">{plural(turmasResumo.length, "turma", "turmas")}</span>
+            <p className="panel-desc">
+              <span className="ts-legenda-barra" aria-hidden="true" />
+              Pontualidade no mês: dias de aula sem entrada atrasada.
+            </p>
           </div>
           {turmasResumo.length > TURMAS_POR_VEZ && (
             <div className="search-box busca-turma">
@@ -180,8 +184,10 @@ export default function TurmasPage() {
               setPagina(1);
             }}
           >
-            <span className="ts-name">Todas</span>
             <div className="ts-info">
+              <div className="ts-linha">
+                <span className="ts-name">Todas</span>
+              </div>
               <div className="ts-count">{plural(totalRegistros, "aluno", "alunos")}</div>
             </div>
           </button>
@@ -197,10 +203,17 @@ export default function TurmasPage() {
                   setTurmaSelecionada(turma.nome_sala);
                   setPagina(1);
                 }}
-                title="Pontualidade no mês: dias de aula sem entrada atrasada"
               >
-                <span className="ts-name">{turma.nome_sala}</span>
                 <div className="ts-info">
+                  <div className="ts-linha">
+                    <span className="ts-name" title={turma.nome_sala}>
+                      {turma.nome_sala}
+                    </span>
+                    <span className="ts-pct">
+                      {formatarPercentual(turma.pontualidade, 0)}
+                      <span className="sr-only"> de pontualidade no mês</span>
+                    </span>
+                  </div>
                   <div className="ts-count">
                     {plural(turma.total_alunos, "aluno", "alunos")}
                     {sala?.horario_definido === false
@@ -211,7 +224,6 @@ export default function TurmasPage() {
                     <div className={`ts-bar-fill turma-bar-fill--${barra.classe}`} style={{ width: `${barra.largura}%` }} />
                   </div>
                 </div>
-                <span className="ts-pct">{formatarPercentual(turma.pontualidade, 0)}</span>
               </button>
             );
           })}
@@ -293,10 +305,10 @@ export default function TurmasPage() {
                       <tr key={aluno.id_aluno} className="clickable" onClick={() => router.push(`/turmas/${aluno.id_aluno}`)}>
                         <td className="celula-titulo">
                           <Link href={`/turmas/${aluno.id_aluno}`} className="link-aluno" onClick={(evento) => evento.stopPropagation()}>
-                            {aluno.nome_aluno}
+                            {nomeDeExibicao(aluno.nome_aluno)}
                           </Link>
                         </td>
-                        <td data-label="Turma">{aluno.turma ?? "-"}</td>
+                        <td data-label="Turma" className="celula-turma">{aluno.turma ?? "-"}</td>
                         <td className="num" data-label="Entradas atrasadas">
                           {aluno.atrasos}
                           {aluno.taxa_atrasos !== null && aluno.atrasos > 0 && (
@@ -419,7 +431,7 @@ function ModalNovaTurma({
       <form onSubmit={aoEnviar}>
         <div className="modal-field">
           <label htmlFor="nomeTurma">Nome da turma</label>
-          <input id="nomeTurma" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: 1º A" maxLength={50} required />
+          <input id="nomeTurma" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: 1ª Série A" maxLength={50} required />
         </div>
         <div className="modal-field">
           <label htmlFor="periodoTurma">Período</label>
@@ -434,17 +446,17 @@ function ModalNovaTurma({
         <div className="modal-field-row">
           <div className="modal-field">
             <label htmlFor="inicioTurma">Início da aula</label>
-            <input id="inicioTurma" type="time" value={inicio} onChange={(e) => setInicio(e.target.value)} required />
+            <input id="inicioTurma" type="time" value={inicio} onChange={(e) => setInicio(e.target.value)} aria-describedby="dicaHorarioTurma" required />
           </div>
           <div className="modal-field">
             <label htmlFor="fimTurma">Fim da aula</label>
-            <input id="fimTurma" type="time" value={fim} onChange={(e) => setFim(e.target.value)} required />
+            <input id="fimTurma" type="time" value={fim} onChange={(e) => setFim(e.target.value)} aria-describedby="dicaHorarioTurma" required />
           </div>
         </div>
-        <p className="results-caption">
+        <p className="dica-campo dica-do-grupo" id="dicaHorarioTurma">
           Entrada depois do início (mais a tolerância da escola) é entrada atrasada; saída antes do fim é saída antecipada.
         </p>
-        <p className="results-caption">
+        <p className="results-caption modal-nota">
           Muitas turmas? <Link href="/turmas/importar">Importe de uma planilha do Excel</Link>.
         </p>
         {erro && <p className="field-error show">{erro}</p>}

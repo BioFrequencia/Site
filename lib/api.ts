@@ -8,6 +8,14 @@ import { CHAVE_API_URL_SALVA, apiUrlDoBuild, resolverApiUrl } from "./config";
 import { iniciarCarregamento } from "./carregamento";
 import { ehAssinaturaNecessaria } from "./plano";
 import type {
+  AceiteEnviado,
+  DocumentoPendente,
+  EventoConsentimento,
+  MeusAceites,
+  PedidosTitular,
+  RetencaoDados,
+  TitularLgpd,
+  CicloAssinatura,
   AcaoEquipe,
   AjusteDeAssinatura,
   Alerta,
@@ -18,12 +26,8 @@ import type {
   EmailConfirmado,
   AvisosDoRegistro,
   CanaisDeEnvio,
-  CanalEnvio,
+  ResultadoReenvio,
   CanalResponsavel,
-  ConferenciaCanal,
-  DadosCanalEmail,
-  DadosCanalWhatsapp,
-  TipoCanalEnvio,
   ChamadoAdmin,
   ConfiguracaoEscola,
   ContaAdmin,
@@ -56,6 +60,7 @@ import type {
   PedidoDeAssinatura,
   PerfilConta,
   RespostaDoAssistente,
+  ConversaDoAssistente,
   SituacaoDoAssistente,
   PlanoEscola,
   SituacaoDoPlano,
@@ -392,8 +397,9 @@ export const Api = {
     email: string,
     senha: string,
     cargo: CargoNaEscola,
-    escola: { id_escola: number } | { nome_escola: string; municipio: string }
-  ) => post<ContaCriada>("user/addCoord.php", { nome, email, senha, cargo, ...escola }, { autenticado: false }),
+    escola: { id_escola: number } | { nome_escola: string; municipio: string },
+    aceites: AceiteEnviado[] = []
+  ) => post<ContaCriada>("user/addCoord.php", { nome, email, senha, cargo, ...escola, aceites }, { autenticado: false }),
   /** "Esqueci minha senha": a resposta é a mesma com ou sem conta para o e-mail. */
   esqueciSenha: (email: string) => post<null>("conta/esqueciSenha.php", { email }, { autenticado: false }),
   /** Cria a senha nova pelo link do e-mail (página /redefinir-senha); todos os aparelhos saem da conta. */
@@ -510,7 +516,7 @@ export const Api = {
       cpf: string;
       telefone: string;
       email: string | null;
-      genero: string;
+      genero: string | null;
       canal: CanalResponsavel;
       parentesco: string | null;
     }
@@ -531,6 +537,9 @@ export const Api = {
     post<ResponsaveisDaEscola>("responsavel/listarDaEscola.php", { busca }),
   buscarResponsavelPorCpf: (cpf: string) =>
     post<ResponsavelEncontrado>("responsavel/buscarResponsavelPorCpf.php", { cpf_responsavel: cpf }),
+  /** CPF inteiro, só para a gestão; a API registra cada consulta. */
+  revelarCpfResponsavel: (idResponsavel: number) =>
+    post<{ cpf_responsavel: string }>("responsavel/revelarCpf.php", { id_responsavel: idResponsavel }),
   vincularResponsavel: (idAluno: number, idResponsavel: number, parentesco: string | null = null) =>
     post<null>("responsavel/vincularResponsavel.php", { id_aluno: idAluno, id_responsavel: idResponsavel, parentesco }),
   /** Só os campos enviados mudam; parentesco vale para o vínculo com idAluno. */
@@ -540,7 +549,7 @@ export const Api = {
       nome_responsavel?: string;
       telefone_responsavel?: string;
       email_responsavel?: string | null;
-      genero_responsavel?: string;
+      genero_responsavel?: string | null;
       canal_preferido?: CanalResponsavel;
       id_aluno?: number;
       parentesco?: string | null;
@@ -558,9 +567,8 @@ export const Api = {
   ) => post<ListaNotificacoes>("notificacao/listarNotificacoes.php", { status, pagina, por_pagina: 20, origem }, opcoes),
   marcarNotificacaoEnviada: (idNotificacao: number) =>
     post<null>("notificacao/marcarEnviada.php", { id_notificacao: idNotificacao }),
-  /** "Tentar de novo" numa mensagem que deu erro no envio. */
-  reenviarNotificacao: (idNotificacao: number) =>
-    post<{ id_notificacao: number; status: StatusNotificacao; erro?: string | null }>("notificacao/reenviar.php", { id_notificacao: idNotificacao }),
+  /** "Enviar" (aviso pendente) ou "Tentar de novo" (aviso com erro), pelos canais do BioFrequência. */
+  reenviarNotificacao: (idNotificacao: number) => post<ResultadoReenvio>("notificacao/reenviar.php", { id_notificacao: idNotificacao }),
 
   // Enviar mensagem aos responsáveis (tela /notificacoes/enviar).
   modelosDeMensagem: () => post<ModelosMensagem>("notificacao/modelos.php", {}),
@@ -664,6 +672,44 @@ export const Api = {
   excluirBiometria: (idAluno: number, tipo: "facial" | "digital" | "todas") =>
     post<{ registros_apagados: number }>("biometria/excluirBiometria.php", { id_aluno: idAluno, tipo }),
   revogarConsentimento: (idAluno: number) => post<null>("biometria/consentimento.php", { id_aluno: idAluno, revogar: true }),
+  historicoConsentimento: (idAluno: number) =>
+    post<{ eventos: EventoConsentimento[] }>("biometria/historicoConsentimento.php", { id_aluno: idAluno }),
+
+  // LGPD: aceites dos documentos e direitos dos titulares (só a gestão, exceto aceites e retenção)
+  aceites: (opcoes?: OpcoesChamada) => post<MeusAceites>("conta/aceites.php", {}, opcoes),
+  aceitar: (aceites: AceiteEnviado[]) =>
+    post<{ aceitos: number; aceites_pendentes: DocumentoPendente[] }>("conta/aceitar.php", { aceites }),
+  exportarTitular: (titular: TitularLgpd, id: number) =>
+    post<{ exportado_em: string; dados: Record<string, unknown> }>(
+      titular === "aluno" ? "lgpd/exportarAluno.php" : "lgpd/exportarResponsavel.php",
+      titular === "aluno" ? { id_aluno: id } : { id_responsavel: id }
+    ),
+  baixarExportacaoCsv: (titular: TitularLgpd, id: number) =>
+    baixarArquivo(
+      titular === "aluno" ? "lgpd/exportarAluno.php" : "lgpd/exportarResponsavel.php",
+      titular === "aluno" ? { id_aluno: id, formato: "csv" } : { id_responsavel: id, formato: "csv" },
+      `${titular}-${id}.csv`,
+      "Dados exportados (CSV).",
+      "Não foi possível exportar os dados."
+    ),
+  anonimizar: (titular: TitularLgpd, id: number) =>
+    post<null>(
+      titular === "aluno" ? "lgpd/anonimizarAluno.php" : "lgpd/anonimizarResponsavel.php",
+      titular === "aluno" ? { id_aluno: id, confirmacao: "ANONIMIZAR" } : { id_responsavel: id, confirmacao: "ANONIMIZAR" }
+    ),
+  pedidosTitular: () => post<PedidosTitular>("lgpd/pedidos.php", {}),
+  registrarPedidoTitular: (pedido: {
+    tipo: string;
+    titular: TitularLgpd;
+    id_aluno?: number;
+    id_responsavel?: number;
+    solicitante: string;
+    descricao?: string;
+  }) => post<{ id_pedido: number; prazo_em: string }>("lgpd/registrarPedido.php", pedido),
+  responderPedidoTitular: (idPedido: number, situacao: "concluido" | "recusado", resposta: string) =>
+    post<null>("lgpd/responderPedido.php", { id_pedido: idPedido, situacao, resposta }),
+  retencao: () => post<RetencaoDados>("lgpd/retencao.php", {}),
+  salvarRetencao: (meses: number) => post<RetencaoDados>("lgpd/salvarRetencao.php", { retencao_meses: meses }),
 
   // Minha conta (migração 007 da API)
   sair: () => post<null>("conta/sair.php", {}),
@@ -684,12 +730,15 @@ export const Api = {
   situacaoDoPlano: (opcoes?: OpcoesChamada) => post<SituacaoDoPlano>("assinatura/situacao.php", {}, opcoes),
   assinarPlano: (pedido: PedidoDeAssinatura) => post<SituacaoDoPlano>("assinatura/assinar.php", { ...pedido }),
   trocarPlano: (plano: PlanoEscola) => post<SituacaoDoPlano>("assinatura/trocarPlano.php", { plano }),
-  cancelarAssinatura: () => post<SituacaoDoPlano>("assinatura/cancelar.php", {}),
+  trocarCiclo: (ciclo: CicloAssinatura) => post<SituacaoDoPlano>("assinatura/trocarCiclo.php", { ciclo }),
+  cancelarAssinatura: () => post<SituacaoDoPlano & Partial<Pick<RetencaoDados, "retencao_meses">> & { retencao?: string }>("assinatura/cancelar.php", {}),
 
   // Assistente BioFrequência (IA do plano Pro): qualquer conta da equipe.
   // Os erros (403 do Pro, 429 do limite do dia, 503 da IA) vêm em dados (FalhaDoAssistente).
   situacaoDoAssistente: () => post<SituacaoDoAssistente>("ia/situacao.php", {}),
   perguntarAoAssistente: (pedido: PedidoAoAssistente) => post<RespostaDoAssistente>("ia/perguntar.php", { ...pedido }),
+  conversaDoAssistente: () => post<ConversaDoAssistente>("ia/conversa.php", {}),
+  limparConversaDoAssistente: () => post<{ apagadas: number }>("ia/limparConversa.php", {}),
 
   // Suporte
   abrirChamado: (categoria: CategoriaChamado, assunto: string, mensagem: string) =>
@@ -737,16 +786,8 @@ export const Api = {
   // Equipe do sistema (tela /admin; a API responde 404 para as outras contas)
   adminResumo: (opcoes?: OpcoesChamada) => post<ResumoSistema>("admin/resumo.php", {}, opcoes),
   /** verificarDominio: consulta (só leitura) o domínio do remetente no Resend. */
-  // Envio automático da escola: o e-mail e o WhatsApp próprios (só a gestão altera).
+  // Envio de avisos da escola: os canais do BioFrequência e o e-mail para respostas.
   canaisDeEnvio: () => post<CanaisDeEnvio>("escola/canais.php", {}),
-  salvarCanalEmail: (dados: DadosCanalEmail) =>
-    post<{ canal: CanalEnvio; conferencia: ConferenciaCanal }>("escola/salvarCanal.php", { canal: "email", ...dados }),
-  salvarCanalWhatsapp: (dados: DadosCanalWhatsapp) =>
-    post<{ canal: CanalEnvio; conferencia: ConferenciaCanal }>("escola/salvarCanal.php", { canal: "whatsapp", ...dados }),
-  /** Uma mensagem de teste pelo canal da escola, para um e-mail ou celular de quem configura. */
-  testarCanalDeEnvio: (canal: TipoCanalEnvio, destino: string) =>
-    post<{ situacao: "enviado" | "falhou"; motivo: string | null }>("escola/testarCanal.php", { canal, destino }),
-  removerCanalDeEnvio: (canal: TipoCanalEnvio) => post<null>("escola/removerCanal.php", { canal }),
   adminDiagnosticoEnvio: (verificarDominio = false) =>
     post<DiagnosticoEnvio>("admin/diagnosticoEnvio.php", { verificar_dominio: verificarDominio }),
   adminEscolas: (busca: string, emUso: boolean, pagina: number) =>

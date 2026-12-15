@@ -5,7 +5,7 @@ import { Api } from "@/lib/api";
 import { Modal } from "./Modal";
 import { useToast } from "./Toast";
 import { mensagemDoRegistro } from "@/lib/avisos";
-import { horarioLocalEscola } from "@/lib/format";
+import { horarioLocalEscola, nomeDeExibicao } from "@/lib/format";
 import type { TipoRegistro } from "@/lib/types";
 
 /** O registro que acabou de ser feito (para o "Desfazer" do aviso). */
@@ -144,7 +144,7 @@ export function ModalRegistro({
       <form onSubmit={aoEnviar}>
         {aluno ? (
           <div className="modal-summary">
-            Aluno: <b>{aluno.nome_aluno}</b>
+            Aluno: <b>{nomeDeExibicao(aluno.nome_aluno)}</b>
             {aluno.turma && <> · {aluno.turma}</>}
           </div>
         ) : (
@@ -153,7 +153,7 @@ export function ModalRegistro({
             {escolhido ? (
               <div className="escolhido">
                 <span>
-                  <b>{escolhido.nome_aluno}</b>
+                  <b>{nomeDeExibicao(escolhido.nome_aluno)}</b>
                   {escolhido.turma && <> · {escolhido.turma}</>}
                 </span>
                 <button type="button" className="btn-text" onClick={() => setIdAluno(null)}>
@@ -173,7 +173,7 @@ export function ModalRegistro({
                 <div className="lista-escolha" role="listbox" aria-label="Alunos">
                   {filtrados.map((a) => (
                     <button type="button" role="option" aria-selected={false} key={a.id_aluno} onClick={() => setIdAluno(a.id_aluno)}>
-                      <span>{a.nome_aluno}</span>
+                      <span>{nomeDeExibicao(a.nome_aluno)}</span>
                       <span className="panel-meta">{a.turma ?? ""}</span>
                     </button>
                   ))}

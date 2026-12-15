@@ -6,7 +6,7 @@ import { Icon } from "./Icon";
 import { Paginacao } from "./Paginacao";
 import { Segmentado } from "./Segmentado";
 import type { AlvoCorrecao } from "./ModalCorrecaoRegistro";
-import { formatarData, formatarDataHora, formatarHora, plural, rotuloOrigemAtraso } from "@/lib/format";
+import { formatarData, formatarDataHora, formatarHora, plural, rotuloOrigemAtraso, nomeDeExibicao } from "@/lib/format";
 import { agruparPorMes, ITENS_POR_PAGINA, paginar, PERIODOS_DA_LISTA, type PeriodoDaLista } from "@/lib/listas";
 import type { HistoricoAluno, RegistroEvento, TipoRegistro } from "@/lib/types";
 
@@ -62,7 +62,7 @@ export function EntradasESaidasDoAluno({
 
   function descrever(evento: EventoDaFicha): string {
     const nome = evento.tipo === "atraso" ? "entrada atrasada" : "saída antecipada";
-    return `${historico.aluno.nome_aluno} · ${nome} às ${formatarHora(evento.data)} de ${formatarData(evento.data)}`;
+    return `${nomeDeExibicao(historico.aluno.nome_aluno)} · ${nome} às ${formatarHora(evento.data)} de ${formatarData(evento.data)}`;
   }
 
   function mudar<T>(definir: (valor: T) => void) {

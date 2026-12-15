@@ -8,7 +8,7 @@ import { Esqueleto } from "@/components/Esqueleto";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
 import { ModalCorrecaoRegistro, type AlvoCorrecao } from "@/components/ModalCorrecaoRegistro";
-import { formatarData, formatarHora, hojeNaEscola, iniciais, plural } from "@/lib/format";
+import { formatarData, formatarHora, hojeNaEscola, iniciais, plural, nomeDeExibicao } from "@/lib/format";
 import { ROTULOS_METODO_PRESENCA, type PresencasDoDia, type Sala } from "@/lib/types";
 import { MostrarMais, useListaParcial } from "@/components/MostrarMais";
 
@@ -122,19 +122,29 @@ export default function PresencasPage() {
       {carregando && !dia && <Esqueleto variante="lista" texto="Carregando presenças…" />}
 
       {dia && (
-        <div className="grid-2">
+        <div className="grid-2 grid-presencas">
           <div className="panel panel-tabela">
             <div className="panel-head">
               <h2>Presentes ({dia.presentes.length})</h2>
             </div>
             {dia.presentes.length === 0 ? (
-              <div className="empty-state">
+              <div className="empty-state empty-state--compacto">
                 <Icon name="userCheck" />
-                <p>
-                  {ehHoje
-                    ? "Nenhuma presença registrada ainda hoje. Os alunos reconhecidos pelo app aparecem aqui na hora."
-                    : "Nenhuma presença registrada neste dia."}
-                </p>
+                {ehHoje ? (
+                  <>
+                    <p>Nenhuma presença registrada ainda hoje.</p>
+                    <p className="empty-state-dica">
+                      Os alunos reconhecidos pelo app de biometria aparecem aqui na hora. Quem não passou pelo app pode ser
+                      registrado na lista ao lado.
+                    </p>
+                    <Link href="/downloads#download-android" className="btn btn-sm">
+                      <Icon name="download" />
+                      Baixar o app de biometria
+                    </Link>
+                  </>
+                ) : (
+                  <p>Nenhuma presença registrada neste dia.</p>
+                )}
               </div>
             ) : (
               <>
@@ -156,11 +166,11 @@ export default function PresencasPage() {
                           <div className="student-cell">
                             <div className="avatar" aria-hidden="true">{iniciais(presenca.nome_aluno)}</div>
                             <Link href={`/turmas/${presenca.id_aluno}`} className="student-name">
-                              {presenca.nome_aluno}
+                              {nomeDeExibicao(presenca.nome_aluno)}
                             </Link>
                           </div>
                         </td>
-                        <td data-label="Turma">{presenca.nome_sala}</td>
+                        <td data-label="Turma" className="celula-turma">{presenca.nome_sala}</td>
                         <td data-label="Registro">
                           <span className={`badge ${presenca.metodo === "manual" ? "badge--neutral" : "badge--regular"}`}>
                             {ROTULOS_METODO_PRESENCA[presenca.metodo]}
@@ -178,12 +188,12 @@ export default function PresencasPage() {
                                     acao: "cancelar",
                                     tipo: "presenca",
                                     id: presenca.id_presenca,
-                                    descricao: `${presenca.nome_aluno} (${presenca.nome_sala}) · presença às ${formatarHora(presenca.registrada_em)} de ${formatarData(presenca.registrada_em)}`,
+                                    descricao: `${nomeDeExibicao(presenca.nome_aluno)} (${presenca.nome_sala}) · presença às ${formatarHora(presenca.registrada_em)} de ${formatarData(presenca.registrada_em)}`,
                                   })
                                 }
                               >
                                 <Icon name="x" />
-                                Cancelar<span className="sr-only"> a presença de {presenca.nome_aluno}</span>
+                                Cancelar<span className="sr-only"> a presença de {nomeDeExibicao(presenca.nome_aluno)}</span>
                               </button>
                             )}
                           </td>
@@ -204,7 +214,7 @@ export default function PresencasPage() {
               </h2>
             </div>
             {dia.ausentes.length === 0 ? (
-              <div className="empty-state">
+              <div className="empty-state empty-state--compacto">
                 <Icon name="check" />
                 <p>Todos os alunos foram registrados.</p>
               </div>
@@ -227,21 +237,22 @@ export default function PresencasPage() {
                           <div className="student-cell">
                             <div className="avatar" aria-hidden="true">{iniciais(aluno.nome_aluno)}</div>
                             <Link href={`/turmas/${aluno.id_aluno}`} className="student-name">
-                              {aluno.nome_aluno}
+                              {nomeDeExibicao(aluno.nome_aluno)}
                             </Link>
                           </div>
                         </td>
-                        <td data-label="Turma">{aluno.nome_sala}</td>
+                        <td data-label="Turma" className="celula-turma">{aluno.nome_sala}</td>
                         <td className="celula-acoes" style={{ textAlign: "right" }}>
                           {ehHoje && (
                             <button
                               type="button"
-                              className="btn btn-sm"
-                              onClick={() => registrar(aluno.id_aluno, aluno.nome_aluno)}
+                              className="btn btn-sm btn-text btn-registrar-presenca"
+                              onClick={() => registrar(aluno.id_aluno, nomeDeExibicao(aluno.nome_aluno))}
                               disabled={registrando !== null}
                             >
-                              {registrando === aluno.id_aluno ? "Registrando…" : "Registrar presença"}
-                              <span className="sr-only"> de {aluno.nome_aluno}</span>
+                              <Icon name="userCheck" />
+                              {registrando === aluno.id_aluno ? "Registrando…" : "Registrar"}
+                              <span className="sr-only"> a presença de {nomeDeExibicao(aluno.nome_aluno)}</span>
                             </button>
                           )}
                         </td>

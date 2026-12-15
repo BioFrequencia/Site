@@ -76,6 +76,34 @@ export function dataPorExtenso(agora: Date = new Date()): string {
   return new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO_ESCOLA, weekday: "long", day: "numeric", month: "long" }).format(agora);
 }
 
+// Partículas que ficam em minúsculas no meio do nome ("Ana da Silva").
+// Mesma lista de PALAVRAS_MINUSCULAS_NOME na API (helpers/catalogoEscolas.php).
+const PARTICULAS_NOME = new Set(["de", "da", "do", "das", "dos", "e", "em", "na", "no", "nas", "nos", "a", "o", "as", "os", "ao", "aos", "com"]);
+// Numerais romanos depois do primeiro nome ficam em maiúsculas ("Pedro Souza II").
+const ROMANOS = /^(i{1,3}|iv|v|vi{1,3}|ix|x)$/;
+
+function capitalizar(parte: string): string {
+  return parte.charAt(0).toLocaleUpperCase("pt-BR") + parte.slice(1);
+}
+
+/**
+ * Nome do aluno para mostrar na tela: a API guarda em maiúsculas
+ * ("MARIA DA SILVA D'ÁVILA"); aqui vira "Maria da Silva D'Ávila". Só de
+ * exibição: busca, comparação e o que vai para a API usam o valor original.
+ */
+export function nomeDeExibicao(nome: string | null | undefined): string {
+  if (!nome) return "";
+  const palavras = nome.trim().toLocaleLowerCase("pt-BR").split(/\s+/).filter(Boolean);
+  return palavras
+    .map((palavra, i) => {
+      if (i > 0 && PARTICULAS_NOME.has(palavra)) return palavra;
+      if (i > 0 && ROMANOS.test(palavra)) return palavra.toUpperCase();
+      // Hífen e apóstrofo começam outra parte com maiúscula: "Ana-Clara", "D'Ávila".
+      return palavra.split(/(?<=[-'’])/).map(capitalizar).join("");
+    })
+    .join(" ");
+}
+
 export function iniciais(nome: string): string {
   const partes = nome.trim().split(/\s+/).filter(Boolean);
   if (partes.length === 0) return "?";

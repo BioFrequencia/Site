@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
+import { useJanelaDeDialogo } from "./Modal";
 import { iniciais } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import { ehEquipeDoSistema } from "@/lib/equipe";
@@ -58,6 +59,7 @@ export const GRUPOS: { titulo: string; itens: Item[] }[] = [
     titulo: "Escola",
     itens: [
       { href: "/escola", label: "Escola", icone: "building", badge: "equipe" },
+      { href: "/privacidade", label: "Privacidade (LGPD)", icone: "shield", so: "gestao" },
     ],
   },
   {
@@ -103,8 +105,7 @@ export function Sidebar({ contadores }: { contadores: Contadores }) {
   const pathname = usePathname();
   const { coordenacao, logout } = useAuth();
   const [menuAberto, setMenuAberto] = useState(false);
-  const botaoMais = useRef<HTMLButtonElement>(null);
-  const botaoFechar = useRef<HTMLButtonElement>(null);
+  const menuCelular = useRef<HTMLDivElement>(null);
   const equipeDoSistema = ehEquipeDoSistema(coordenacao);
   const ativo = (item: Item) => pathname === item.href || pathname.startsWith(item.href + "/");
   const grupos = gruposDoMenu(coordenacao);
@@ -114,28 +115,13 @@ export function Sidebar({ contadores }: { contadores: Contadores }) {
   const maisAtivo = escondidos.some(ativo);
   const maisComAviso = escondidos.some((item) => item.badge && contadores[item.badge] > 0);
 
-  function fecharMenu() {
-    setMenuAberto(false);
-    botaoMais.current?.focus();
-  }
-
-  useEffect(() => {
-    if (!menuAberto) return;
-    botaoFechar.current?.focus();
-    const rolagemAntes = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const teclas = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") {
-        setMenuAberto(false);
-        botaoMais.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", teclas);
-    return () => {
-      document.body.style.overflow = rolagemAntes;
-      document.removeEventListener("keydown", teclas);
-    };
-  }, [menuAberto]);
+  // O foco volta sozinho ao "Mais" quando o menu fecha (useJanelaDeDialogo).
+  const fecharMenu = () => setMenuAberto(false);
+  const nomeDaConta = coordenacao?.nome_coordenacao ?? "";
+  const detalheDaConta = `${equipeDoSistema ? "Equipe BioFrequência" : coordenacao?.nome_escola || "Coordenação"}${
+    !equipeDoSistema && coordenacao?.papel === "gestor" ? " · gestão" : ""
+  }`;
+  useJanelaDeDialogo(menuCelular, menuAberto, fecharMenu);
 
   function contadorDe(item: Item) {
     const contador = item.badge ? contadores[item.badge] : 0;
@@ -178,7 +164,6 @@ export function Sidebar({ contadores }: { contadores: Contadores }) {
             </div>
           ))}
           <button
-            ref={botaoMais}
             type="button"
             className={`nav-item nav-mais${maisAtivo ? " active" : ""}`}
             aria-expanded={menuAberto}
@@ -193,19 +178,15 @@ export function Sidebar({ contadores }: { contadores: Contadores }) {
         </nav>
 
         <div className="sidebar-footer">
-          <Link href="/conta" className="sidebar-conta" title="Minha conta">
-            <div className="avatar">{iniciais(coordenacao?.nome_coordenacao ?? "?")}</div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="user-name">{coordenacao?.nome_coordenacao}</div>
-              <div className="user-role">
-                {equipeDoSistema ? "Equipe BioFrequência" : coordenacao?.nome_escola || "Coordenação"}
-                {!equipeDoSistema && coordenacao?.papel === "gestor" && " · gestão"}
-              </div>
+          <Link href="/conta" className="sidebar-conta" title={`Minha conta: ${nomeDaConta}${detalheDaConta ? ` · ${detalheDaConta}` : ""}`}>
+            <div className="avatar" aria-hidden="true">{iniciais(coordenacao?.nome_coordenacao ?? "?")}</div>
+            <div className="sidebar-conta-texto">
+              <div className="user-name">{nomeDaConta}</div>
+              <div className="user-role">{detalheDaConta}</div>
             </div>
           </Link>
-          <button type="button" className="btn btn-sm btn-sair" onClick={logout}>
+          <button type="button" className="icon-btn btn-sair" onClick={logout} aria-label="Sair da conta" title="Sair da conta">
             <Icon name="logout" />
-            <span className="btn-sair-texto">Sair</span>
           </button>
         </div>
       </aside>
@@ -214,8 +195,10 @@ export function Sidebar({ contadores }: { contadores: Contadores }) {
       {menuAberto && (
         <div className="menu-celular-fundo" onClick={fecharMenu}>
           <div
+            ref={menuCelular}
             id="menu-celular"
             className="menu-celular"
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
@@ -223,7 +206,7 @@ export function Sidebar({ contadores }: { contadores: Contadores }) {
           >
             <div className="menu-celular-topo">
               <strong>Menu</strong>
-              <button ref={botaoFechar} type="button" className="icon-btn" onClick={fecharMenu} aria-label="Fechar o menu">
+              <button type="button" className="icon-btn" onClick={fecharMenu} aria-label="Fechar o menu" data-foco-inicial>
                 <Icon name="x" />
               </button>
             </div>
@@ -248,11 +231,8 @@ export function Sidebar({ contadores }: { contadores: Contadores }) {
             <div className="menu-celular-conta">
               <div className="avatar">{iniciais(coordenacao?.nome_coordenacao ?? "?")}</div>
               <div className="menu-celular-quem">
-                <strong>{coordenacao?.nome_coordenacao}</strong>
-                <span>
-                  {equipeDoSistema ? "Equipe BioFrequência" : coordenacao?.nome_escola || "Coordenação"}
-                  {!equipeDoSistema && coordenacao?.papel === "gestor" && " · gestão"}
-                </span>
+                <strong>{nomeDaConta}</strong>
+                <span title={detalheDaConta}>{detalheDaConta}</span>
               </div>
               <button type="button" className="btn" onClick={logout}>
                 <Icon name="logout" />

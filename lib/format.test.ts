@@ -8,6 +8,7 @@ import {
   hojeNaEscola,
   horarioLocalEscola,
   lerHorarioApi,
+  nomeDeExibicao,
   plural,
   rotuloPrioridade,
 } from "./format.ts";
@@ -64,4 +65,22 @@ test("horário local da escola no formato aceito pela API", () => {
 test("'hoje' segue o calendário da escola, não o UTC", () => {
   // 01:30 UTC de 30/10 ainda é 29/10 em São Paulo.
   assert.equal(hojeNaEscola(new Date("2026-10-30T01:30:00Z")), "2026-10-29");
+});
+
+test("nomeDeExibicao: nome guardado em maiúsculas aparece em Title Case", () => {
+  assert.equal(nomeDeExibicao("MARIA DA SILVA SANTOS"), "Maria da Silva Santos");
+  assert.equal(nomeDeExibicao("  JOÃO  PEDRO DOS ANJOS E SOUZA "), "João Pedro dos Anjos e Souza");
+  assert.equal(nomeDeExibicao("ÉRICA ÂNGELA ÇÁ"), "Érica Ângela Çá");
+});
+
+test("nomeDeExibicao: hífen, apóstrofo, numerais romanos e partícula no início", () => {
+  assert.equal(nomeDeExibicao("ANA-CLARA D'ÁVILA"), "Ana-Clara D'Ávila");
+  assert.equal(nomeDeExibicao("PEDRO HENRIQUE SOUZA II"), "Pedro Henrique Souza II");
+  assert.equal(nomeDeExibicao("DA SILVA"), "Da Silva");
+});
+
+test("nomeDeExibicao: vazio e nulo viram texto vazio", () => {
+  assert.equal(nomeDeExibicao(""), "");
+  assert.equal(nomeDeExibicao(null), "");
+  assert.equal(nomeDeExibicao(undefined), "");
 });

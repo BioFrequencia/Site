@@ -1,5 +1,6 @@
 "use client";
 
+import { DireitosDoTitular, HistoricoConsentimento } from "@/components/DireitosDoTitular";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -13,9 +14,10 @@ import { useToast } from "@/components/Toast";
 import { ModalRegistro, useAvisoDoRegistro } from "@/components/ModalRegistro";
 import { ModalCorrecaoRegistro, type AlvoCorrecao } from "@/components/ModalCorrecaoRegistro";
 import { ModalEditarResponsavel, ModalResponsavel } from "@/components/ModalResponsavel";
+import { CpfResponsavel } from "@/components/CpfResponsavel";
 import { EntradasESaidasDoAluno } from "@/components/EntradasESaidasDoAluno";
 import { ModalEditarAluno } from "@/components/ModalEditarAluno";
-import { classeBadgeStatus, formatarCpf, formatarData, formatarDataHora, formatarPercentual, formatarTelefone, plural } from "@/lib/format";
+import { classeBadgeStatus, formatarData, formatarDataHora, formatarPercentual, formatarTelefone, plural, nomeDeExibicao } from "@/lib/format";
 import { inicioDoPeriodo, type PeriodoDaLista } from "@/lib/listas";
 import {
   CANAIS_ACOMPANHAMENTO,
@@ -185,7 +187,7 @@ export default function AlunoDetalhePage() {
       {historico && (
         <div className="entrada-em-cascata">
           <Topbar
-            titulo={historico.aluno.nome_aluno}
+            titulo={nomeDeExibicao(historico.aluno.nome_aluno)}
             subtitulo={[historico.aluno.nome_sala ?? "Sem turma", historico.aluno.periodo_sala, horario].filter(Boolean).join(" · ")}
             acoes={
               saiuDaEscola ? undefined : (
@@ -321,7 +323,9 @@ export default function AlunoDetalhePage() {
                     <tr key={responsavel.id_responsavel}>
                       <td className="celula-titulo">
                         {responsavel.nome_responsavel}
-                        <div className="panel-meta">CPF {formatarCpf(responsavel.cpf_responsavel)}</div>
+                        <div className="panel-meta">
+                          <CpfResponsavel idResponsavel={responsavel.id_responsavel} cpf={responsavel.cpf_responsavel} nome={responsavel.nome_responsavel} />
+                        </div>
                       </td>
                       <td data-label="Parentesco">{responsavel.parentesco ?? "-"}</td>
                       <td data-label="Contato">
@@ -410,7 +414,21 @@ export default function AlunoDetalhePage() {
                 </Link>
                 .
               </p>
+              <HistoricoConsentimento key={String(historico.aluno.consentimento_responsavel)} idAluno={idAluno} />
             </div>
+
+            {gestao && (
+              <div className="panel">
+                <div className="panel-head">
+                  <h2>Dados pessoais (LGPD)</h2>
+                </div>
+                <p className="panel-meta">
+                  Para atender um pedido do titular ou do responsável. Cada exportação fica registrada. A anonimização só vale
+                  para quem já saiu da escola.
+                </p>
+                <DireitosDoTitular titular="aluno" id={idAluno} nome={nomeDeExibicao(historico.aluno.nome_aluno)} />
+              </div>
+            )}
 
             <div className="panel">
               <div className="panel-head">
@@ -454,7 +472,7 @@ export default function AlunoDetalhePage() {
 
       <Modal titulo="Retirar o aluno da escola?" aberto={retirando} onFechar={() => setRetirando(false)}>
         <p>
-          <b>{historico?.aluno.nome_aluno}</b> sai das listas, do app de biometria e dos alertas. O histórico continua guardado e a
+          <b>{nomeDeExibicao(historico?.aluno.nome_aluno)}</b> sai das listas, do app de biometria e dos alertas. O histórico continua guardado e a
           biometria dele é apagada. Dá para trazer de volta depois, por esta ficha.
         </p>
         <div className="modal-actions">

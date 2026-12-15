@@ -4,7 +4,7 @@
 // puras, testadas em assistente.test.ts.
 
 import { formatarData, hojeNaEscola } from "./format.ts";
-import type { PeriodoDaPergunta, SituacaoDoAssistente } from "./types";
+import type { ItemGuardadoDoAssistente, PeriodoDaPergunta, SituacaoDoAssistente } from "./types";
 
 export const PERGUNTA_MINIMO = 3;
 export const PERGUNTA_MAXIMO = 500;
@@ -64,6 +64,42 @@ export function erroDaPergunta(texto: string): string | null {
   return null;
 }
 
+/** O mesmo aviso que a API manda junto de cada resposta. */
+export const AVISO_DA_RESPOSTA = "Resposta gerada por IA a partir dos registros da escola. Confira os números antes de decidir.";
+
+/** "de 13/11/2026 a 12/12/2026 · Todas as turmas" */
+export function contextoDaPergunta(periodo: PeriodoDaPergunta, turma: string | null): string {
+  return `${periodoPorExtenso(periodo)} · ${turma ?? "Todas as turmas"}`;
+}
+
+/** Se a API guarda a conversa (API antiga ou sem a chave de criptografia: não guarda). */
+export function conversaGuardada(situacao: Pick<SituacaoDoAssistente, "conversa_guardada">): boolean {
+  return situacao.conversa_guardada === true;
+}
+
+/** O aviso de privacidade acima da conversa. */
+export function avisoDePrivacidade(situacao: Pick<SituacaoDoAssistente, "conversa_guardada" | "dias_da_conversa">): string {
+  if (!conversaGuardada(situacao)) {
+    return "Os nomes dos alunos não são enviados ao serviço de IA, e a pergunta e a resposta não ficam guardadas.";
+  }
+  const dias = situacao.dias_da_conversa ?? 30;
+  return (
+    `Suas perguntas e respostas ficam guardadas por ${dias} dias, visíveis só para você nesta escola, e depois são apagadas. ` +
+    "Os nomes dos alunos não são enviados ao serviço de IA. “Limpar a conversa” apaga tudo agora."
+  );
+}
+
+/** Um item guardado (ia/conversa.php) como a tela mostra. */
+export function itemDaConversaGuardada(item: ItemGuardadoDoAssistente) {
+  return {
+    id: item.id,
+    pergunta: item.pergunta,
+    contexto: contextoDaPergunta(item.periodo, item.turma),
+    resposta: item.resposta,
+    aviso: AVISO_DA_RESPOSTA,
+  };
+}
+
 export type TelaDoAssistente = "perguntar" | "plano_pro" | "em_breve";
 
 /** O que a tela mostra: as perguntas (também no limite do dia, com o aviso), o cartão do Pro ou o "em breve". */
@@ -105,20 +141,58 @@ export function situacaoDepoisDaFalha(
   return null;
 }
 
+/** Um trecho de texto, em negrito ou não. */
+export interface TrechoDaResposta {
+  texto: string;
+  negrito: boolean;
+}
+
+/** Parágrafo ou lista da resposta, para a tela montar sem HTML do modelo. */
+export type BlocoDaResposta =
+  | { tipo: "paragrafo"; linhas: TrechoDaResposta[][] }
+  | { tipo: "lista"; ordenada: boolean; itens: TrechoDaResposta[][] };
+
+const ITEM_SEM_ORDEM = /^[ \t]*(?:[*\-•])[ \t]+(.*)$/;
+const ITEM_NUMERADO = /^[ \t]*\d{1,3}[.)][ \t]+(.*)$/;
+
+function trechos(linha: string): TrechoDaResposta[] {
+  const limpa = linha.replace(/`([^`]*)`/g, "$1").replace(/__(.+?)__/g, "**$1**");
+  return limpa
+    .split(/\*\*(.+?)\*\*/g)
+    .map((texto, i) => ({ texto, negrito: i % 2 === 1 }))
+    .filter((trecho) => trecho.texto !== "");
+}
+
 /**
- * A resposta do modelo como texto simples: sem as marcas de formatação
- * (**negrito**, # títulos, `código`), com listas em "•" e no máximo uma
- * linha em branco seguida. A tela mostra as quebras de linha como vieram.
+ * A resposta do modelo (markdown simples) em parágrafos e listas: títulos
+ * (#) viram parágrafos, **negrito** é mantido e o resto das marcas sai.
+ * Também entende o formato antigo, com listas em "•".
  */
-export function textoSimples(resposta: string): string {
-  return resposta
-    .replace(/\r\n?/g, "\n")
-    .replace(/\*\*(.+?)\*\*/g, "$1")
-    .replace(/__(.+?)__/g, "$1")
-    .replace(/`([^`]*)`/g, "$1")
-    .replace(/^[ \t]*#{1,6}[ \t]+/gm, "")
-    .replace(/^([ \t]*)[*-][ \t]+/gm, "$1• ")
-    .replace(/[ \t]+$/gm, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+export function blocosDaResposta(resposta: string): BlocoDaResposta[] {
+  const blocos: BlocoDaResposta[] = [];
+  let atual: BlocoDaResposta | null = null;
+  for (const bruta of resposta.replace(/\r\n?/g, "\n").split("\n")) {
+    const linha = bruta.replace(/^[ \t]*#{1,6}[ \t]+/, "").trim();
+    if (!linha) {
+      atual = null;
+      continue;
+    }
+    const semOrdem = ITEM_SEM_ORDEM.exec(linha);
+    const numerado = semOrdem ? null : ITEM_NUMERADO.exec(linha);
+    const item = semOrdem ?? numerado;
+    if (item) {
+      const ordenada = !!numerado;
+      if (atual?.tipo !== "lista" || atual.ordenada !== ordenada) {
+        atual = { tipo: "lista", ordenada, itens: [] };
+        blocos.push(atual);
+      }
+      atual.itens.push(trechos(item[1]));
+    } else if (atual?.tipo === "paragrafo") {
+      atual.linhas.push(trechos(linha));
+    } else {
+      atual = { tipo: "paragrafo", linhas: [trechos(linha)] };
+      blocos.push(atual);
+    }
+  }
+  return blocos;
 }

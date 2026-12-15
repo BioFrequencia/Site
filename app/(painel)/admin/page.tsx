@@ -12,7 +12,6 @@ import { ModalAprovacao } from "@/components/ModalAprovacao";
 import { useToast } from "@/components/Toast";
 import { AbaAssinaturas } from "@/components/AdminAssinaturas";
 import { formatarDataHora, formatarTelefone, plural } from "@/lib/format";
-import { resumoCanaisDasEscolas } from "@/lib/envio";
 import {
   ROTULOS_CARGO,
   ROTULOS_CATEGORIA_CHAMADO,
@@ -288,32 +287,34 @@ function PainelEnvioMensagens() {
           <div className="envio-canais">
             {(["email", "whatsapp"] as const).map((canal) => {
               const numeros = diagnostico.ultimos_30_dias[canal];
-              const automatico = diagnostico[canal].configurado;
+              // E-mail: a conta dos avisos às famílias (EMAIL_AVISOS_*, ou a mesma da conta).
+              const avisos = canal === "email" ? diagnostico.email_avisos : undefined;
+              const automatico = avisos ? avisos.configurado : diagnostico[canal].configurado;
               let descricao: string;
               if (canal === "email") {
-                const { provedor, dominio_remetente } = diagnostico.email;
+                const { provedor } = diagnostico.email;
+                const dominio = avisos ? avisos.dominio_remetente : diagnostico.email.dominio_remetente;
                 descricao = automatico
-                  ? `Provedor: ${provedor ?? "não identificado"}${dominio_remetente ? ` · remetente @${dominio_remetente}` : ""}`
-                  : "Sem provedor: os e-mails ficam em Notificações, para a escola avisar por outro meio.";
+                  ? `Provedor: ${provedor ?? "não identificado"}${dominio ? ` · avisos de @${dominio}` : ""}${
+                      avisos ? (avisos.separado ? " · conta separada da de sistema" : " · mesma conta dos e-mails de sistema") : ""
+                    }`
+                  : "Sem e-mail de avisos: os avisos por e-mail ficam pendentes em Notificações, e a escola vê que o canal ainda não está disponível.";
               } else {
                 descricao = automatico
-                  ? diagnostico.whatsapp.modelo
-                    ? "Provedor configurado, com modelo de mensagem aprovado."
-                    : "Provedor configurado, sem modelo de mensagem aprovado."
-                  : "As mensagens ficam em Notificações com o link pronto para o WhatsApp da escola.";
+                  ? `${diagnostico.whatsapp.modelo ? "Número configurado, com modelo de mensagem aprovado." : "Número configurado, sem modelo de mensagem aprovado."}${
+                      diagnostico.whatsapp.webhook === false ? " Webhook do SAIR não configurado." : ""
+                    }`
+                  : "Sem número: os avisos por WhatsApp ficam pendentes em Notificações, e a escola vê que o canal ainda não está disponível.";
               }
               return (
                 <div key={canal} className="envio-canal">
                   <div className="envio-canal-topo">
                     <h3>{NOMES_CANAL[canal]}</h3>
                     <span className={`badge ${automatico ? "badge--enviada" : "badge--pendente"}`}>
-                      {automatico ? "Envio automático" : "Sem envio automático"}
+                      {automatico ? "Configurado" : "Ainda não disponível"}
                     </span>
                   </div>
                   <p className="panel-meta">{descricao}</p>
-                  {diagnostico.canais_das_escolas && (
-                    <p className="panel-meta">{resumoCanaisDasEscolas(diagnostico.canais_das_escolas[canal])}</p>
-                  )}
                   <dl className="envio-numeros">
                     <div>
                       <dt>Enviadas pelo sistema</dt>

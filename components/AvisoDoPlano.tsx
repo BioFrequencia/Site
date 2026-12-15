@@ -1,12 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth";
-import { avisoDoPlano, escolaBloqueada, TELA_DO_PLANO, TEXTO_BLOQUEIO_EQUIPE } from "@/lib/plano";
+import { avisoDoPlano, escolaBloqueada, TELA_DO_PLANO } from "@/lib/plano";
 import { Icon } from "./Icon";
-import { Logo } from "./Logo";
 
 /**
  * O aviso do plano no topo do painel: escola bloqueada (com o motivo da
@@ -62,52 +60,5 @@ export function AvisoDoPlano() {
         )}
       </div>
     </div>
-  );
-}
-
-/**
- * Tela de quem não é da gestão quando a escola está bloqueada: o que
- * aconteceu, a quem pedir e a saída. Minha conta e Suporte continuam
- * abertos (a API também os deixa).
- */
-export function EscolaBloqueada() {
-  const { coordenacao, plano, logout, recarregarPlano } = useAuth();
-  const [conferindo, setConferindo] = useState(false);
-
-  async function conferir() {
-    setConferindo(true);
-    await recarregarPlano();
-    setConferindo(false);
-  }
-
-  return (
-    <main className="tela-bloqueio" id="conteudo">
-      <section className="panel tela-bloqueio-cartao" aria-labelledby="titulo-bloqueio">
-        <div className="tela-bloqueio-marca">
-          <Logo tamanho={30} />
-          BioFrequência
-        </div>
-        <h1 id="titulo-bloqueio">
-          <Icon name="lock" /> Acesso da escola bloqueado
-        </h1>
-        <p className="tela-bloqueio-principal">{TEXTO_BLOQUEIO_EQUIPE}</p>
-        {plano?.mensagem_acesso && <p className="results-caption">{plano.mensagem_acesso}</p>}
-        <p className="results-caption">
-          Nenhum dado da escola foi apagado: assim que o plano for regularizado, tudo volta como estava.
-          {coordenacao?.nome_escola ? ` Escola: ${coordenacao.nome_escola}.` : ""}
-        </p>
-        <div className="tela-bloqueio-acoes">
-          <button type="button" className="btn btn-primary" onClick={conferir} disabled={conferindo} aria-busy={conferindo}>
-            <Icon name="refresh" /> {conferindo ? "Conferindo…" : "Já foi regularizado? Conferir de novo"}
-          </button>
-          <button type="button" className="btn" onClick={logout}>
-            <Icon name="logout" /> Sair
-          </button>
-        </div>
-        <p className="panel-meta tela-bloqueio-links">
-          <Link href="/conta">Minha conta</Link> · <Link href="/suporte">Falar com o suporte</Link>
-        </p>
-      </section>
-    </main>
   );
 }

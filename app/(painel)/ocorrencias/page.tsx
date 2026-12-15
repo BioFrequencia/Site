@@ -6,7 +6,7 @@ import type { Ocorrencia } from "@/lib/types";
 import { Topbar } from "@/components/Topbar";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
-import { formatarDataHora } from "@/lib/format";
+import { formatarDataHora, nomeDeExibicao } from "@/lib/format";
 
 type Filtro = "pendente" | "aprovado" | "rejeitado" | "todos";
 
@@ -56,8 +56,8 @@ export default function OcorrenciasPage() {
     }
     mostrarToast(
       decisao === "aprovar"
-        ? `${ocorrencia.tipo === "falta" ? "Falta" : "Atraso"} lançado para ${ocorrencia.nome_aluno}.`
-        : `Envio de ${ocorrencia.nome_aluno} rejeitado.`
+        ? `${ocorrencia.tipo === "falta" ? "Falta" : "Atraso"} lançado para ${nomeDeExibicao(ocorrencia.nome_aluno)}.`
+        : `Envio de ${nomeDeExibicao(ocorrencia.nome_aluno)} rejeitado.`
     );
     carregar();
   }
@@ -121,7 +121,7 @@ export default function OcorrenciasPage() {
               <li className="ocorrencia-item" key={o.id_ocorrencia}>
                 <div className="ocorrencia-topo">
                   <div>
-                    <h2>{o.nome_aluno}</h2>
+                    <h2>{nomeDeExibicao(o.nome_aluno)}</h2>
                     <span className="ocorrencia-turma">{o.turma ?? "sem turma"}</span>
                   </div>
                   <span className={`badge badge--${o.tipo === "falta" ? "em-risco" : "atencao"}`}>
@@ -158,7 +158,7 @@ export default function OcorrenciasPage() {
                       onClick={() => decidir(o, "rejeitar")}
                       disabled={decidindo === o.id_ocorrencia}
                     >
-                      Rejeitar<span className="sr-only"> o envio de {o.nome_aluno}</span>
+                      Rejeitar<span className="sr-only"> o envio de {nomeDeExibicao(o.nome_aluno)}</span>
                     </button>
                     <button
                       type="button"
@@ -167,7 +167,7 @@ export default function OcorrenciasPage() {
                       disabled={decidindo === o.id_ocorrencia}
                     >
                       {decidindo === o.id_ocorrencia ? "Registrando…" : "Aprovar e lançar"}
-                      <span className="sr-only"> o envio de {o.nome_aluno}</span>
+                      <span className="sr-only"> o envio de {nomeDeExibicao(o.nome_aluno)}</span>
                     </button>
                   </div>
                 ) : (
