@@ -659,7 +659,10 @@ export interface EnvioPrevisto {
   mensagem: string;
   /** O que o envio acrescenta no fim (quem enviou, como responder, o SAIR do WhatsApp). API antiga: ausente. */
   rodape?: string;
-  como: ComoSaiMensagem;
+  /** Valores antigos, mantidos para o desktop e o tablet já publicados. */
+  como: "automatico" | "fila";
+  /** API antiga: ausente. */
+  saida?: ComoSaiMensagem;
 }
 
 export interface ResultadoEnvioMensagem {

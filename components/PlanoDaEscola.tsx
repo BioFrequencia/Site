@@ -344,7 +344,9 @@ export function ModalPlanos({
     aoTerminar();
     if (resposta.sucesso && resposta.dados) {
       aplicar(resposta.dados);
-      mostrarToast(resposta.mensagem);
+      // O cancelamento avisa por quanto tempo os dados ficam guardados (LGPD).
+      const retencao = (resposta.dados as { retencao?: string }).retencao;
+      mostrarToast(retencao ? `${resposta.mensagem} ${retencao}` : resposta.mensagem);
       return;
     }
     if ((resposta.dados as { codigo?: string } | null)?.codigo === "sem_assinatura") setSemAssinaturaNoAsaas(true);

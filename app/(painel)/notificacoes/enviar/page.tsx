@@ -357,7 +357,7 @@ export default function EnviarMensagemPage() {
                       <div className="lista-previa-topo">
                         <b>{envio.nome}</b>
                         <span className="panel-meta">
-                          {envio.canal === "whatsapp" ? "WhatsApp" : "E-mail"} · {rotuloComoSai(envio.canal, envio.como)}
+                          {envio.canal === "whatsapp" ? "WhatsApp" : "E-mail"} · {rotuloComoSai(envio.canal, envio.saida ?? (envio.como === "automatico" ? "biofrequencia" : "indisponivel"))}
                         </span>
                       </div>
                       {envio.assunto && <div className="panel-meta">Assunto: {envio.assunto}</div>}

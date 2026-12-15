@@ -731,7 +731,7 @@ export const Api = {
   assinarPlano: (pedido: PedidoDeAssinatura) => post<SituacaoDoPlano>("assinatura/assinar.php", { ...pedido }),
   trocarPlano: (plano: PlanoEscola) => post<SituacaoDoPlano>("assinatura/trocarPlano.php", { plano }),
   trocarCiclo: (ciclo: CicloAssinatura) => post<SituacaoDoPlano>("assinatura/trocarCiclo.php", { ciclo }),
-  cancelarAssinatura: () => post<SituacaoDoPlano>("assinatura/cancelar.php", {}),
+  cancelarAssinatura: () => post<SituacaoDoPlano & Partial<Pick<RetencaoDados, "retencao_meses">> & { retencao?: string }>("assinatura/cancelar.php", {}),
 
   // Assistente BioFrequência (IA do plano Pro): qualquer conta da equipe.
   // Os erros (403 do Pro, 429 do limite do dia, 503 da IA) vêm em dados (FalhaDoAssistente).
